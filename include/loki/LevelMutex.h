@@ -35,20 +35,14 @@
 
 // ----------------------------------------------------------------------------
 
-#if defined( _MSC_VER )
-    #include <Windows.h>
-#else
-    #include <pthread.h>
-#endif
+#include <pthread.h>
 
 #include <exception>
 #include <vector>
 #include <assert.h>
 #include <time.h>
 
-#if !defined( _WIN32 ) && !defined( _WIN64 )
-    #include <unistd.h> // declares usleep under Linux
-#endif
+#include <unistd.h> // declares usleep under Linux
 
 #include <loki/ThreadLocal.h> // Include Loki's form of thread_local declaration.
 #include <loki/Checker.h> // Needed to check class invariants.
@@ -576,21 +570,8 @@ private:
     /// Copy-assignment operator is not implemented.
     SpinLevelMutex & operator = ( const SpinLevelMutex & );
 
-#if defined( _MSC_VER )
-    #if ( _MSC_VER >= 1300 )
-        /// The actual mutex.
-        CRITICAL_SECTION m_mutex;
-    #else
-        #error "Only Visual Studio versions 7.0 and after supported."
-    #endif
-
-#elif ( __GNUC__ )
     /// The actual mutex.
     pthread_mutex_t m_mutex;
-
-#else
-    #error "Check if any mutex libraries are compatible with your compiler."
-#endif
 
     /// Keep a copy of the mutex level around for error reporting.
     const unsigned int m_level;
@@ -637,11 +618,6 @@ public:
             m_sleepTime = sleepTime;
     }
 
-#if defined( _MSC_VER )
-    inline bool GetWakable( void ) const volatile { return m_wakable; }
-    inline void SetWakable( bool wakable ) volatile { m_wakable = wakable; }
-#endif
-
     /** Attempts to lock a mutex, and if it fails, then sleeps for a while
      before attempting again.
      */
@@ -655,15 +631,6 @@ private:
     SleepLevelMutex( const SleepLevelMutex & );
     /// Copy-assignment operator is not implemented.
     SleepLevelMutex & operator = ( const SleepLevelMutex & );
-
-#if defined( _MSC_VER )
-    #if ( _MSC_VER >= 1300 )
-        /// True if operating system may wake thread to respond to events.
-        bool m_wakable;
-    #else
-        #error "Only Visual Studio versions 7.0 and after supported."
-    #endif
-#endif
 
     /// How many milli-seconds to sleep before trying to lock mutex again.
     unsigned int m_sleepTime;
@@ -715,7 +682,7 @@ private:
  @par MutexPolicy
  A policy class that wraps a low-level mutex. Loki provides two policy classes
  for the actual mutex (SpinLevelMutex and SleepLevelMutex), both of which wrap
- either pthreads or the Windows CRITICAL_SECTION. If you want to use a mutex
+ pthreads. If you want to use a mutex
  mechanism besides one of those, then all you have to do is provide a class
  which wraps the mutex and implements these functions.
     explicit MutexPolicy( unsigned int level );

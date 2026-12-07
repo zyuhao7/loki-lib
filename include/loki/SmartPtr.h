@@ -53,24 +53,14 @@
 #include <cassert>
 #include <string>
 
-#if !defined(_MSC_VER)
-#  if defined(__sparc__)
-#    include <inttypes.h>
-#  else
-#    include <stdint.h>
-#  endif
+#if defined(__sparc__)
+#  include <inttypes.h>
+#else
+#  include <stdint.h>
 #endif
 
-#if defined(_MSC_VER) || defined(__GNUC__)
 // GCC>=4.1 must use -ffriend-injection due to a bug in GCC
 #define LOKI_ENABLE_FRIEND_TEMPLATE_TEMPLATE_PARAMETER_WORKAROUND
-#endif
-
-#if defined( _MSC_VER )
-    #pragma warning( push )
-    #pragma warning( disable: 4355 )
-#endif
-
 
 namespace Loki
 {
@@ -2021,9 +2011,5 @@ namespace std
 }
 
 // ----------------------------------------------------------------------------
-
-#if defined( _MSC_VER )
-    #pragma warning( pop )
-#endif
 
 #endif // end file guardian

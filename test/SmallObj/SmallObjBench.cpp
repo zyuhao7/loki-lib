@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The Loki Library
-// Copyright (c) 2005 Peter Kümmel
+// Copyright (c) 2005 Peter Kï¿½mmel
 // Copyright (c) 2005 Richard Sposato
 // Permission to use, copy, modify, distribute and sell this software for any 
 //     purpose is hereby granted without fee, provided that the above copyright 
@@ -65,12 +65,7 @@ private:
 
 public:
     /// Throwing single-object new throws bad_alloc when allocation fails.
-#ifdef _MSC_VER
-    /// @note MSVC complains about non-empty exception specification lists.
-    static void * operator new ( std::size_t )
-#else
     static void * operator new ( std::size_t ) throw ( std::bad_alloc )
-#endif
     {
         return BoostPool.malloc();
     }
@@ -344,9 +339,6 @@ void DoSingleThreadTest (void)
     testSize< 16, loop, ::Loki::SingleThreaded, 4096, 128, 4, ::Loki::NoDestroy, ::Loki::Mutex >();
     testSize< 17, loop, ::Loki::SingleThreaded, 4096, 128, 4, ::Loki::NoDestroy, ::Loki::Mutex >();
 
-#if defined(__BORLANDC__) || defined(_MSC_VER)
-    system("PAUSE");
-#endif
 }
 
 // ----------------------------------------------------------------------------
@@ -364,9 +356,6 @@ void DoClassLockTest (void)
     testSize< 16, loop, ::Loki::ClassLevelLockable, 4096, 128, 4, ::Loki::NoDestroy, ::Loki::Mutex >();
     testSize< 17, loop, ::Loki::ClassLevelLockable, 4096, 128, 4, ::Loki::NoDestroy, ::Loki::Mutex >();
 
-#if defined(__BORLANDC__) || defined(_MSC_VER)
-    system("PAUSE");
-#endif
 }
 
 #endif

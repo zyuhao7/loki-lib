@@ -13,22 +13,8 @@
 // $Id$
 
 
-#ifdef _MSC_VER
-
-#pragma warning (disable : 4786)    // Get rid of browser information too long names
-#ifdef _DEBUG
-#pragma warning (disable : 4786)
-#endif
-
-#endif
-
 #include <stdio.h>
 #include <list>
-
-#ifndef __MWERKS__
-//#define NO_ALLOCATOR_REBIND
-//#define NO_ITERATOR_TRAITS
-#endif
 
 #include <loki/flex/flex_string.h>
 

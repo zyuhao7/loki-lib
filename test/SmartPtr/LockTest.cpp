@@ -26,11 +26,7 @@
 /// It requires either object-level-locking or class-level-locking.
 
 
-#if defined(_WIN32)
-    #include <windows.h>
-    #include <process.h>
-    #define LOKI_WINDOWS_H
-#endif
+#include <pthread.h>
 
 #include <stddef.h>
 
@@ -47,28 +43,12 @@
 
 // ----------------------------------------------------------------------------
 
-#if defined(_WIN32)
-
-    typedef unsigned int ( WINAPI * ThreadFunction_ )( void * );
-
-    #define LOKI_pthread_t HANDLE
-
-    #define LOKI_pthread_create(handle,attr,func,arg) \
-        (int)((*handle=(HANDLE) _beginthreadex (NULL,0,(ThreadFunction_)func,arg,0,NULL))==NULL)
-
-    #define LOKI_pthread_join(thread) \
-        ((::WaitForSingleObject((thread),INFINITE)!=WAIT_OBJECT_0) || !CloseHandle(thread))
-
-#else
-
-    #define LOKI_pthread_t \
-                 pthread_t
-    #define LOKI_pthread_create(handle,attr,func,arg) \
-                 pthread_create(handle,attr,func,arg)
-    #define LOKI_pthread_join(thread) \
-                 pthread_join(thread, NULL)
-
-#endif
+#define LOKI_pthread_t \
+             pthread_t
+#define LOKI_pthread_create(handle,attr,func,arg) \
+             pthread_create(handle,attr,func,arg)
+#define LOKI_pthread_join(thread) \
+             pthread_join(thread, NULL)
 
 using namespace std;
 using namespace Loki;

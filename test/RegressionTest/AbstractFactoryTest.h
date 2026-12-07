@@ -1,7 +1,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 // Unit Test for Loki
 //
-// Copyright Terje Slettebø and Pavel Vozenilek 2002.
+// Copyright Terje Slettebï¿½ and Pavel Vozenilek 2002.
 //
 // Permission to use, copy, modify, and distribute this software for any
 // purpose is hereby granted without fee, provided that this copyright and
@@ -82,15 +82,11 @@ public:
 
     delete s;
 
-#ifndef __BORLANDC__
-
-    s = hardFactory->Create<Soldier>(); //BCB bug!!! - always creates SillySoldier
+    s = hardFactory->Create<Soldier>();
 
     r=r && typeid(*s)==typeid(BadSoldier);
 
     delete s;
-
-#endif
 
     testAssert("AbstractFactory",r,result);
 

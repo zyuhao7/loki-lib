@@ -1,7 +1,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 // Unit Test for Loki
 //
-// Copyright Terje Slettebø and Pavel Vozenilek 2002.
+// Copyright Terje Slettebï¿½ and Pavel Vozenilek 2002.
 //
 // Permission to use, copy, modify, and distribute this software for any
 // purpose is hereby granted without fee, provided that this copyright and
@@ -23,11 +23,7 @@
 #include <loki/AssocVector.h>
 #include "UnitTest.h"
 
-#if defined(_MSC_VER) && !defined(__INTEL_COMPILER) && !defined(__MWERKS__)
- #define C_Namespace
-#else
- #define C_Namespace std
-#endif
+#define C_Namespace std
 
 ///////////////////////////////////////////////////////////////////////////////
 // AssocVectorTest
@@ -54,12 +50,8 @@ public:
   TestAllocator() {}
   TestAllocator(const TestAllocator&) {}
 
-#if !(defined(_MSC_VER) && !defined(__INTEL_COMPILER) && !defined(__MWERKS__))
-
   template <class U>
   TestAllocator(const TestAllocator<U>&) {}
-
-#endif
 
   ~TestAllocator() {}
 

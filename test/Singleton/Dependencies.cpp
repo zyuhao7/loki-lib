@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The Loki Library
-// Copyright (c) 2005 Peter Kümmel
+// Copyright (c) 2005 Peter Kï¿½mmel
 // Permission to use, copy, modify, distribute and sell this software for any 
 //     purpose is hereby granted without fee, provided that the above copyright 
 //     notice appear in all copies and that both that copyright notice and this 
@@ -166,9 +166,6 @@ public:
     B1_die_last(){std::cout<<"new B1_die_last,  look for SingletonDataObject888\n\n";}
     ~B1_die_last(){std::cout<<"delete B1_die_last,  look for SingletonDataObject888\n\n";}
 };
-
-// test of FollowIntoDeath policy, not supported by msvc 7.1 compiler
-#if !defined(_MSC_VER) || (_MSC_VER>=1400)
 
 ////////////////////////////////////////////////////////////////////////////////////
 //
@@ -364,37 +361,6 @@ typedef SingletonHolder<B2_DeletableSingleton,CreateUsingNew,
     FollowIntoDeath::AfterMaster<Master2_DeletableSingleton::MasterSingleton>::IsDestroyed
 > Follower2_Singleton_DeletableSingleton;
 
-#endif //#if !defined(_MSC_VER) || (_MSC_VER>=1400)
-
-////////////////////////////////////////////////////////////////////////////////////
-//
-//    detect memory leaks on MSVC Ide
-//
-////////////////////////////////////////////////////////////////////////////////////
-
-#ifdef _MSC_VER
-
-#include <crtdbg.h>
-#include <cassert>
-
-void heap_debug()
-{
-    int tmpFlag = _CrtSetDbgFlag( _CRTDBG_REPORT_FLAG );
-
-    // Turn on leak-checking bit
-    tmpFlag |= _CRTDBG_LEAK_CHECK_DF;
-
-    //tmpFlag |= _CRTDBG_CHECK_MasterLWMasterYS_DF;
-
-    // Turn off CRT block checking bit
-    tmpFlag &= ~_CRTDBG_CHECK_CRT_DF;
-
-    // Set flag to the new value
-    _CrtSetDbgFlag( tmpFlag );
-
-}
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////////
 //
 //    main
@@ -403,10 +369,6 @@ void heap_debug()
 
 int main()
 {
-    
-#ifdef _MSC_VER
-    heap_debug();
-#endif
 
     void* p;
 
@@ -419,10 +381,7 @@ int main()
     p = static_cast<void*>(&Follower1_Singleton_B1_die_last::Instance());
 
 
-    // test of FollowIntoDeath policy, not supported by msvc 7.1 compiler
-#if !defined(_MSC_VER) || (_MSC_VER>=1400)
-
-    std::cout << "\nMaster1:\n\n";
+        std::cout << "\nMaster1:\n\n";
 
     p = static_cast<void*>(&Follower1_Singleton_DefaultLifetime::Instance());
     p = static_cast<void*>(&Follower1_Singleton_PhoenixSingleton::Instance());
@@ -448,11 +407,6 @@ int main()
     no2->data = &Master2_NoDestroy::Singleton::Instance();
 #endif
 
-#endif //#if !defined(_MSC_VER) || (_MSC_VER>=1400)
-
-#if defined(__BORLANDC__) || defined(_MSC_VER)
-    system("PAUSE");
-#endif
 
     std::cout << "\nnow leaving main \n";
     std::cout << "________________________________\n\n";

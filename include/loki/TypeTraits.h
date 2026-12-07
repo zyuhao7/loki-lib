@@ -33,15 +33,6 @@
 #include <loki/Typelist.h>
 #include <loki/Sequence.h>
 
-#if (defined _MSC_VER) && (_MSC_VER < 1400)
-#include <string>
-#endif
-
-
-#ifdef _MSC_VER
-#pragma warning( push )
-#pragma warning( disable : 4180 ) //qualifier applied to function type has no meaning; ignored
-#endif
 
 namespace Loki
 {
@@ -2231,9 +2222,6 @@ namespace Loki
     };
 }
 
-#ifdef _MSC_VER
-#pragma warning( pop )
-#endif // _MSC_VER
 
 
 #endif // end file guardian

@@ -75,7 +75,7 @@ class StoragePolicy
 template <typename E, class A = std::allocator<E> >
 class SimpleStringStorage
 {
-    // The "public" below exists because MSVC can't do template typedefs
+    // The "public" below exists for compilers without template typedefs
 public:
     struct Data
     {

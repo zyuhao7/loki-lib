@@ -139,12 +139,7 @@ public:
         return "Unknown";
     }
 
-#ifdef _MSC_VER
-    /// @note MSVC complains about non-empty exception specification lists.
-    static void * operator new ( std::size_t size )
-#else
     static void * operator new ( std::size_t size ) throw ( std::bad_alloc )
-#endif
     {
         CheckCallType( NewScalarThrow, "new" );
         void * place = ::operator new( size );
@@ -230,12 +225,7 @@ public:
     }
 
 
-#ifdef _MSC_VER
-    /// @note MSVC complains about non-empty exception specification lists.
-    static void * operator new [] ( std::size_t size )
-#else
     static void * operator new [] ( std::size_t size ) throw ( std::bad_alloc )
-#endif
     {
         s_newArraySize = size;
         CheckCallType( NewArrayThrow, "new []" );
@@ -441,29 +431,6 @@ const char * GetGnuVersion( void )
 
 // ----------------------------------------------------------------------------
 
-const char * GetMsvcVersion( void )
-{
-#if !defined( _MSC_VER )
-    return "not Microsoft compiler";
-
-#elif (_MSC_VER >= 1500)
-    return "Microsoft 9.0 or higher";
-
-#elif (_MSC_VER >= 1400)
-    return "Microsoft 8";
-
-#elif (_MSC_VER >= 1300)
-    return "Microsoft 7";
-
-#elif (_MSC_VER >= 1200)
-    return "Microsoft 6";
-
-#elif (_MSC_VER)
-    return "Microsoft, but a version lower than 6";
-#endif
-}
-
-// ----------------------------------------------------------------------------
 
 const char * GetCompilerName( void )
 {
@@ -599,9 +566,6 @@ const char * GetCompilerName( void )
 
 #elif (__BORLANDC__)
     return "Borland C++";
-
-#elif (_MSC_VER)
-    return GetMsvcVersion();
 
 #else
     return "an Unknown type";

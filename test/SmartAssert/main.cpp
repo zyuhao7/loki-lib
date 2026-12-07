@@ -22,13 +22,6 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 
-#if defined( _MSC_VER )
-    #pragma warning( push )
-    #pragma warning( disable : 4127 )
-    #pragma warning( disable : 4514 )
-    #pragma warning( disable : 4738 )
-#endif
-
 #if !defined( nullptr )
     #define nullptr 0
 #endif
@@ -244,7 +237,3 @@ int main( int argc, const char * argv[] )
 }
 
 // ---------------------------------------------------------------------
-
-#if defined( _MSC_VER )
-    #pragma warning( pop )
-#endif

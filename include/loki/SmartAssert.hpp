@@ -32,12 +32,6 @@
     #define LOKI_SMART_ASSERT_DEBUG
 #endif
 
-#if defined( _MSC_VER )
-    #pragma warning( push )
-    #pragma warning( disable : 4514 )
-    #pragma warning( disable : 4711 )
-#endif
-
 #if !defined( nullptr )
     #define LOKI_DEFINED_NULLPTR
     #define nullptr 0
@@ -591,30 +585,13 @@ private:
  */
 #define LOKI_SMART_ASSERT_FUNCTION_EXISTS
 
-#if defined(__GNUC__) || (defined(__MWERKS__) && (__MWERKS__ >= 0x3000))
+#if defined(__GNUC__)
 	# define LOKI_SMART_ASSERT_FUNCTION __PRETTY_FUNCTION__
 	# undef LOKI_USE_NUMBER_FOR_UNIQUE_NAME
 	# define LOKI_USE_NUMBER_FOR_UNIQUE_NAME __COUNTER__
 
-#elif defined(__FUNCSIG__)
-	# define LOKI_SMART_ASSERT_FUNCTION __FUNCSIG__
-
-#elif defined(__BORLANDC__) && (__BORLANDC__ >= 0x550)
-	# define LOKI_SMART_ASSERT_FUNCTION __FUNC__
-
 #elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 199901)
 	# define LOKI_SMART_ASSERT_FUNCTION __func__
-
-#elif (defined __MSC_VER) && (__MSC_VER >= 1300)
-	# define LOKI_SMART_ASSERT_FUNCTION __FUNCDNAME__
-	# undef LOKI_USE_NUMBER_FOR_UNIQUE_NAME
-	# define LOKI_USE_NUMBER_FOR_UNIQUE_NAME __COUNTER__
-
-#elif  defined(__IBMCPP__) && (__IBMCPP__ <= 500)
-	# define LOKI_SMART_ASSERT_FUNCTION __FUNCTION__
-
-#elif (defined __HP_aCC) && (__HP_aCC <= 33300)
-	# define LOKI_SMART_ASSERT_FUNCTION __FUNCTION__
 
 #else
 	# undef LOKI_SMART_ASSERT_FUNCTION_EXISTS
@@ -708,10 +685,6 @@ private:
 #if defined( LOKI_DEFINED_NULLPTR )
     #undef LOKI_DEFINED_NULLPTR
     #undef nullptr
-#endif
-
-#if defined( _MSC_VER )
-    #pragma warning( pop )
 #endif
 
 #endif // LOKI_SMART_ASSERT_HPP_INCLUDED

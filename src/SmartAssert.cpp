@@ -24,22 +24,10 @@
 
 #include <loki/SmartAssert.hpp>
 
-#if defined( _WIN32 ) || defined( __WIN32__ ) || defined( WIN32 )
-    #include <Windows.h>
-#endif
-
 #include <iostream>
 
 #include <cassert>
 #include <cstdlib>
-
-#if defined( _MSC_VER )
-    #pragma warning( push )
-    #pragma warning( disable : 4365 )
-    #pragma warning( disable : 4514 )
-    #pragma warning( disable : 4710 )
-    #pragma warning( disable : 4711 )
-#endif
 
 #if !defined( nullptr )
     #define nullptr 0
@@ -505,18 +493,7 @@ void CoutAssertPolicy::Output( const SmartAssertBase * asserter )
 
 void CoutAssertPolicy::Debugger( const SmartAssertBase * )
 {
-#if defined( _WIN32 ) || defined( __WIN32__ ) || defined( WIN32 )
-	::DebugBreak(); // Win32
-
-#elif ( defined _MSC_VER ) || ( defined __BORLANDC__) || ( defined __MWERKS__ )
-	__asm { int 3 };
-
-#elif defined(__GNUC__)  // GCC
 	__asm ("int $0x3");
-
-#else
-	#  error "Please supply instruction to DebugBreak (like 'int 3' on Intel processors)"
-#endif
 }
 
 // ---------------------------------------------------------------------
@@ -552,9 +529,5 @@ SmartAssertBase::UserResponse CerrAssertPolicy::AskUser( const SmartAssertBase *
 }
 
 // ---------------------------------------------------------------------
-
-#if defined( _MSC_VER )
-    #pragma warning( pop )
-#endif
 
 } // end namespace

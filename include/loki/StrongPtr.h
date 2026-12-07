@@ -32,12 +32,6 @@
     #include <loki/Threads.h>
 #endif
 
-#if defined( _MSC_VER )
-    #pragma warning( push )
-    #pragma warning( disable: 4355 )
-#endif
-
-
 ////////////////////////////////////////////////////////////////////////////////
 ///
 ///  \par Terminology
@@ -2597,9 +2591,5 @@ namespace std
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if defined( _MSC_VER )
-    #pragma warning( pop )
-#endif
 
 #endif // end file guardian

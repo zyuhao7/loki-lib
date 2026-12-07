@@ -1,7 +1,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 // Unit Test framework
 //
-// Copyright Terje Slettebø and Pavel Vozenilek 2002.
+// Copyright Terje Slettebï¿½ and Pavel Vozenilek 2002.
 //
 // Permission to use, copy, modify, and distribute this software for any
 // purpose is hereby granted without fee, provided that this copyright and
@@ -26,30 +26,6 @@
 // SameType
 ///////////////////////////////////////////////////////////////////////////////
 
-#if defined(_MSC_VER) && !defined(__INTEL_COMPILER) && !defined(__MWERKS__)
-
-// Rani Sharoni's SameType
-//
-// Non-conforming workaround for MSVC
-
-template<class T1,class T2>
-struct SameType
-{
-private:
-  template<class>
-  struct In 
-  { enum { value = false }; };
-
-  template<>
-  struct In<T1>
-  { enum { value = true };  };
-
-public:
-  enum { value = In<T2>::value };
-};
-
-#else
-
 template<class T1,class T2>
 struct SameType
 {
@@ -61,8 +37,6 @@ struct SameType<T,T>
 {
   static const bool value=true;
 };
-
-#endif
 
 ///////////////////////////////////////////////////////////////////////////////
 // TestResult

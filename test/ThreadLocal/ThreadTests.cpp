@@ -37,14 +37,10 @@
 #include <cassert>
 
 
-#if !defined(_MSC_VER)
-    #if defined(__sparc__)
-        #include <inttypes.h>
-    #else
-        #include <stdint.h>
-    #endif
+#if defined(__sparc__)
+    #include <inttypes.h>
 #else
-    typedef unsigned int uintptr_t;
+    #include <stdint.h>
 #endif
 
 

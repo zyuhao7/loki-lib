@@ -22,9 +22,7 @@
 #include "Thing.hpp"
 
 #include <assert.h>
-#if !defined( _MSC_VER )
-    #include <unistd.h>
-#endif
+#include <unistd.h>
 #include <algorithm>
 #include <functional>
 
@@ -62,17 +60,10 @@ MultiLevelPool::MultiThingPool MultiLevelPool::s_pool;
 // ----------------------------------------------------------------------------
 
 ExceptionTossingMutex::ExceptionTossingMutex( unsigned int level ) :
-#if defined( _MSC_VER )
     SleepLevelMutex( level ),
-#else
-    SleepLevelMutex( level ),
-#endif
     m_policy( ExceptionTossingMutex::Never )
 {
     assert( NULL != this );
-#if defined( _MSC_VER )
-    SetWakable( false );
-#endif
     SetSleepTime( 5 );
 }
 
@@ -260,16 +251,10 @@ TestResults::TestResult::~TestResult( void )
 
 void GoToSleep( unsigned int milliSeconds )
 {
-#if defined( _MSC_VER )
-    ::SleepEx( milliSeconds, true );
-#elif ( __GNUC__ )
     unsigned int microseconds = milliSeconds * 1000;
     if ( 0 == microseconds )
         microseconds = 1;
     ::usleep( microseconds );
-#else
-    #error "Find out if your compiler supports a sleep command and add it here."
-#endif
 }
 
 // ----------------------------------------------------------------------------
@@ -346,9 +331,6 @@ Thing::Thing( unsigned int value ) :
     m_value( value )
 {
     assert( NULL != this );
-#if defined( _MSC_VER )
-    m_mutex.GetMutexPolicy().SetWakable( false );
-#endif
     m_mutex.GetMutexPolicy().SetSleepTime( 5 );
 }
 
@@ -454,9 +436,6 @@ LevelThing::LevelThing( unsigned int level, unsigned int place ) :
     m_value( 0 )
 {
     assert( NULL != this );
-#if defined( _MSC_VER )
-    m_mutex.GetMutexPolicy().SetWakable( false );
-#endif
     m_mutex.GetMutexPolicy().SetSleepTime( 5 );
 }
 
@@ -577,9 +556,6 @@ SomeThing::SomeThing( unsigned int level, unsigned int place ) :
     m_value( 0 )
 {
     assert( NULL != this );
-#if defined( _MSC_VER )
-    m_mutex.GetMutexPolicy().SetWakable( false );
-#endif
     m_mutex.GetMutexPolicy().SetSleepTime( 5 );
 }
 

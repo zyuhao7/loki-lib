@@ -26,28 +26,12 @@
 
 typedef void * ( * CallFunction )( void * );
 
-#if defined( _MSC_VER )
-    #include <Windows.h>
+#include <pthread.h>
 
-    #define LokiThread HANDLE
-
-    #define LokiThreadCreate( handle, attr, func, arg ) \
-        (int)(( * handle = ( HANDLE ) _beginthreadex ( nullptr, 0, func, arg, 0, nullptr ) ) == nullptr )
-
-    #define LokiThreadJoin( thread ) \
-        ((::WaitForSingleObject((thread),INFINITE)!=WAIT_OBJECT_0) || !CloseHandle(thread))
-
-#else
-    #include <pthread.h>
-
-    typedef void * ( * CallFunction )( void * );
-
-    #define LokiThread pthread_t
-    #define LokiThreadCreate( handle, attr, func, arg ) \
-                 pthread_create( handle, attr, func, arg )
-    #define LokiThreadJoin( thread ) pthread_join( thread, NULL )
-
-#endif
+#define LokiThread pthread_t
+#define LokiThreadCreate( handle, attr, func, arg ) \
+             pthread_create( handle, attr, func, arg )
+#define LokiThreadJoin( thread ) pthread_join( thread, NULL )
 
 
 class ThreadPool;
@@ -180,11 +164,7 @@ private:
     /// Copy-assignment operator is not implemented.
     ThreadPool & operator = ( const ThreadPool & );
 
-#if defined( _MSC_VER )
-    static unsigned int __stdcall TopFunction( void * p );
-#else
     static void * TopFunction( void * p );
-#endif
 
     /** Returns true if no class invariant broken, otherwise asserts.  This function
     only gets called in debug builds.

@@ -20,9 +20,7 @@
 
 #include <assert.h>
 
-#if !defined( _MSC_VER )
-    #include <unistd.h> // needed for the usleep function.
-#endif
+#include <unistd.h> // needed for the usleep function.
 
 
 using namespace ::std;
@@ -92,11 +90,7 @@ bool Thread::WaitForThread( void ) volatile
     while ( this->m_status == Thread::Active )
     {
         // Call the wait policy.
-#if defined( _MSC_VER )
-        ::SleepEx( 1, true );
-#else
         ::usleep( 1000 );
-#endif
     }
     return true;
 }
@@ -183,11 +177,7 @@ unsigned int ThreadPool::Create( unsigned int threadCount ) volatile
         pThis->m_threads.reserve( totalCount + howManyToAdd );
     for ( unsigned int ii = 0; ii < howManyToAdd; ++ii )
     {
-#if defined( _MSC_VER )
-        volatile Thread * thread = new Thread( this );
-#else
         Thread * thread = new Thread( this );
-#endif
         pThis->m_threads.push_back( thread );
         Thread * pThread = const_cast< Thread * >( thread );
         void * p = reinterpret_cast< void * >( pThread );
@@ -284,20 +274,12 @@ volatile Thread * ThreadPool::Start( CallFunction function, void * parm ) volati
 
     if ( nullptr == function )
         return nullptr;
-#if defined( _MSC_VER )
-    volatile Thread * thread = nullptr;
-#else
     Thread * thread = nullptr;
-#endif
     bool foundOne = false;
 
     for ( size_t ii = 0; ii < pThis->m_threads.size(); ii++ )
     {
-#if defined( _MSC_VER )
-        thread = pThis->m_threads.at( ii );
-#else
         thread = const_cast< Thread * >( pThis->m_threads.at( ii ) );
-#endif
         assert( nullptr != thread );
         if ( Thread::Idle == thread->m_status )
         {
@@ -328,11 +310,7 @@ volatile Thread * ThreadPool::Start( CallFunction function, void * parm ) volati
 
 // ----------------------------------------------------------------------------
 
-#if defined( _MSC_VER )
-    unsigned int ThreadPool::TopFunction( void * p )
-#else
     void * ThreadPool::TopFunction( void * p )
-#endif
 {
     assert( nullptr != p );
 
@@ -341,11 +319,7 @@ volatile Thread * ThreadPool::Start( CallFunction function, void * parm ) volati
     while ( ( thread->m_status != Thread::Dead ) && ( !thread->m_stop ) )
     {
         // Call the thread's WaitPolicy here?
-#if defined( _MSC_VER )
-        ::SleepEx( 1, true );
-#else
         ::usleep( 1000 );
-#endif
         if ( thread->m_status == Thread::Starting )
         {
             try
@@ -365,11 +339,7 @@ volatile Thread * ThreadPool::Start( CallFunction function, void * parm ) volati
         }
     }
 
-#if defined( _MSC_VER )
-    return 0;
-#else
     return nullptr;
-#endif
 }
 
 // ----------------------------------------------------------------------------

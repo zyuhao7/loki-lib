@@ -210,42 +210,8 @@ bool reg()
 }
 
 
-////////////////////////////////////////////////////////////////////////////////////
-//
-//    detect memory leaks on MSVC Ide
-//
-////////////////////////////////////////////////////////////////////////////////////
-
-//#define MSVC_DETECT_MEMORY_LEAKS
-#ifdef MSVC_DETECT_MEMORY_LEAKS
-
-#include <crtdbg.h>
-#include <cassert>
-
-void heap_debug()
-{
-    int tmpFlag = _CrtSetDbgFlag( _CRTDBG_REPORT_FLAG );
-
-    // Turn on leak-checking bit
-    tmpFlag |= _CRTDBG_LEAK_CHECK_DF;
-
-    //tmpFlag |= _CRTDBG_CHECK_MasterLWMasterYS_DF;
-
-    // Turn off CRT block checking bit
-    tmpFlag &= ~_CRTDBG_CHECK_CRT_DF;
-
-    // Set flag to the new value
-    _CrtSetDbgFlag( tmpFlag );
-}
-#else
-void heap_debug()
-{}
-#endif
-
 int main()
 {
-    heap_debug();
-
     reg();
     
     AbstractProduct* p;
@@ -295,10 +261,6 @@ int main()
     cout << endl;
     cout << endl;
     
-#if defined(__BORLANDC__) || defined(_MSC_VER)
-    system("PAUSE");
-#endif
-
     return EXIT_SUCCESS;
 }
 

@@ -163,7 +163,7 @@ public:
 
     CowStringOpt(const E* s, size_type len, const allocator_type& a)
     {
-        // Warning - MSVC's debugger has trouble tracing through the code below.
+        // Warning - some debuggers have trouble tracing through the code below.
         // It seems to be a const-correctness issue
         //
         new(buf_) Storage(a);

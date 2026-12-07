@@ -71,14 +71,7 @@
  modify these lines.  If your compiler does not support thread local storage,
  you can't use some parts of Loki.
  */
-    #if defined( _MSC_VER )
-        #if ( _MSC_VER >= 1300 )
-            #define LOKI_THREAD_LOCAL __declspec( thread )
-        #else
-            #error "Only Visual Studio versions 7.0 and after supported."
-        #endif
-
-    #elif ( __GNUC__ )
+    #if ( __GNUC__ )
         #define LOKI_THREAD_LOCAL __thread
 
     #else

@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2005 by Andrei Alexandrescu
-// Copyright (c) 2006 Peter Kümmel
+// Copyright (c) 2006 Peter Kï¿½mmel
 // Code covered by the MIT License
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -46,17 +46,9 @@
 #include <loki/TypeTraits.h>
 
 
-// long is 32 bit on 64-bit Windows!
-// intptr_t used to get 64 bit on Win64
-#if defined(_WIN32) || defined(_WIN64)
-#  define LOKI_SAFEFORMAT_SIGNED_LONG intptr_t
-#  define LOKI_SAFEFORMAT_UNSIGNED_LONG uintptr_t
-#else
-#  define LOKI_SAFEFORMAT_SIGNED_LONG signed long
-#  define LOKI_SAFEFORMAT_UNSIGNED_LONG unsigned long
-#endif
+#define LOKI_SAFEFORMAT_SIGNED_LONG signed long
+#define LOKI_SAFEFORMAT_UNSIGNED_LONG unsigned long
 
-// Windows headers could have min/max defined
 #ifdef max
 #  undef max
 #endif
@@ -150,12 +142,7 @@ namespace Loki
         LOKI_PRINTF_STATE_FORWARD(unsigned short)
         LOKI_PRINTF_STATE_FORWARD(signed int)
         LOKI_PRINTF_STATE_FORWARD(signed long)
-#if (defined(_WIN32) || defined(_WIN64))
-        LOKI_PRINTF_STATE_FORWARD(unsigned long)
-#else
-        // on Windows already defined by uintptr_t
         LOKI_PRINTF_STATE_FORWARD(unsigned int)
-#endif
 
         // Print (or gobble in case of the "*" specifier) an int
         PrintfState& operator()(LOKI_SAFEFORMAT_UNSIGNED_LONG i) {
@@ -418,16 +405,7 @@ namespace Loki
             fmtBuf[format_ - fmt] = 0;
 
             const int stored =
-#ifdef _MSC_VER
-#if _MSC_VER < 1400
-            _snprintf
-#else
-            _snprintf_s
-#endif
-#else
-            snprintf
-#endif
-                     (resultBuf, sizeof(resultBuf) / sizeof(Char), fmtBuf, n);
+                     snprintf(resultBuf, sizeof(resultBuf) / sizeof(Char), fmtBuf, n);
 
             if (stored < 0) {
                 result_ = -1;

@@ -38,12 +38,6 @@
 #include <loki/SmallObj.h>
 #include <loki/Sequence.h>
 
-#ifdef _MSC_VER
-#pragma warning(push)
-#pragma warning(disable: 4702)
-//unreachable code if OnUnknownType throws an exception
-#endif
-
 /**
  * \defgroup	FactoriesGroup Factories
  * \defgroup	FactoryGroup Factory
@@ -1098,10 +1092,6 @@ template <typename AP, typename Id, typename P1 >
 
 } // namespace Loki
 
-
-#ifdef _MSC_VER
-#pragma warning( pop )
-#endif
 
 #endif // end file guardian
 

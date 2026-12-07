@@ -1,7 +1,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 // Unit Test for Loki
 //
-// Copyright Terje Slettebø and Pavel Vozenilek 2002.
+// Copyright Terje Slettebï¿½ and Pavel Vozenilek 2002.
 //
 // Permission to use, copy, modify, and distribute this software for any
 // purpose is hereby granted without fee, provided that this copyright and
@@ -86,8 +86,6 @@ public:
       TypeTraits<void>::isFundamental &&
       !TypeTraits<Test>::isFundamental &&
 
-#ifndef __BORLANDC__
-
       TypeTraits<const int>::isConst &&
       !TypeTraits<int>::isConst &&
       SameType<TypeTraits<const int>::NonConstType,int>::value &&
@@ -99,8 +97,6 @@ public:
       SameType<TypeTraits<int>::NonVolatileType,int>::value &&
 
       SameType<TypeTraits<const volatile int>::UnqualifiedType,int>::value &&
-
-#endif
 
       SameType<TypeTraits<char>::ParameterType,char>::value &&
       SameType<TypeTraits<int>::ParameterType,int>::value &&

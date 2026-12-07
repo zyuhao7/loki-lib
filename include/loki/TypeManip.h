@@ -137,11 +137,7 @@ namespace Loki
     struct Conversion
     {
         typedef Private::ConversionHelper<T, U> H;
-#ifndef __MWERKS__
         enum { exists = sizeof(typename H::Small) == sizeof((H::Test(H::MakeT()))) };
-#else
-        enum { exists = false };
-#endif
         enum { exists2Way = exists && Conversion<U, T>::exists };
         enum { sameType = false };
     };

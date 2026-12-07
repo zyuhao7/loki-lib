@@ -34,12 +34,6 @@
 
 #include <loki/SmallObj.h>
 
-#if defined( _MSC_VER )
-    #pragma warning( push )
-    #pragma warning( disable: 4355 )
-#endif
-
-
 // ----------------------------------------------------------------------------
 
 namespace Loki
@@ -981,9 +975,5 @@ bool SingleOwnerRefLinks::Release( bool strong )
 }
 
 // ----------------------------------------------------------------------------
-
-#if defined( _MSC_VER )
-    #pragma warning( pop )
-#endif
 
 } // end namespace Loki

@@ -40,30 +40,22 @@
 
 typedef long milliSec;
 
-#if defined(_WIN32) && !defined(__CYGWIN__)
-	#include <windows.h>
-    milliSec getmilliSeconds()
-    {
-    	return clock()*1000/CLOCKS_PER_SEC;
-    }
-#else
-	#include <unistd.h>
-	void Sleep(unsigned int t) { usleep( 1000 * static_cast<unsigned long>(t));}
-    /**
-     * Returns the number of milliseconds elapsed from the epoch.
-     * This counter might overrun and come back to 0.
-     * This might give a false result in the following tests.  
-     */
-    #include <sys/time.h>
-    milliSec getmilliSeconds()
-    {
-    	struct timeval time;
-    	time.tv_usec = 0;
-    	time.tv_sec = 0;
-    	gettimeofday(&time, NULL);
-    	return milliSec(time.tv_usec/1000+time.tv_sec*1000);
-    }
-#endif
+#include <unistd.h>
+void Sleep(unsigned int t) { usleep( 1000 * static_cast<unsigned long>(t));}
+/**
+ * Returns the number of milliseconds elapsed from the epoch.
+ * This counter might overrun and come back to 0.
+ * This might give a false result in the following tests.
+ */
+#include <sys/time.h>
+milliSec getmilliSeconds()
+{
+	struct timeval time;
+	time.tv_usec = 0;
+	time.tv_sec = 0;
+	gettimeofday(&time, NULL);
+	return milliSec(time.tv_usec/1000+time.tv_sec*1000);
+}
 
 using std::cout;
 using std::cerr;

@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The Loki Library
-// Copyright (c) 2006 Peter Kümmel
+// Copyright (c) 2006 Peter Kï¿½mmel
 // Permission to use, copy, modify, distribute and sell this software for any 
 //     purpose is hereby granted without fee, provided that the above copyright 
 //     notice appear in all copies and that both that copyright notice and this 
@@ -17,30 +17,14 @@
 #include <loki/Threads.h>
 #include <vector>
 
-#if defined(_WIN32)
- 
-    #include <process.h>
+#include <pthread.h>
 
-    typedef unsigned int (WINAPI*ThreadFunction_)(void *);
-
-    #define LOKI_pthread_t HANDLE
-
-    #define LOKI_pthread_create(handle,attr,func,arg) \
-        (int)((*handle=(HANDLE) _beginthreadex (NULL,0,(ThreadFunction_)func,arg,0,NULL))==NULL)
-
-    #define LOKI_pthread_join(thread) \
-        ((WaitForSingleObject((thread),INFINITE)!=WAIT_OBJECT_0) || !CloseHandle(thread))
-
-#else
-
-      #define LOKI_pthread_t \
-                 pthread_t
-    #define LOKI_pthread_create(handle,attr,func,arg) \
-                 pthread_create(handle,attr,func,arg)
-    #define LOKI_pthread_join(thread) \
-                 pthread_join(thread, NULL)
-
-#endif
+#define LOKI_pthread_t \
+             pthread_t
+#define LOKI_pthread_create(handle,attr,func,arg) \
+             pthread_create(handle,attr,func,arg)
+#define LOKI_pthread_join(thread) \
+             pthread_join(thread, NULL)
   
 namespace Loki
 {

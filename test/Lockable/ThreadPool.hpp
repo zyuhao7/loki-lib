@@ -39,33 +39,14 @@
     #define nullptr NULL
 #endif
 
-#if defined(_WIN32)
+#include <pthread.h>
 
-    #include <process.h>
-    #include <windows.h>
-
-    typedef unsigned int ( WINAPI * ThreadFunction_ )( void * );
-
-    #define LOKI_pthread_t HANDLE
-
-    #define LOKI_pthread_create( handle, attr, func, arg ) \
-        ( int )( ( *handle = ( HANDLE ) _beginthreadex ( NULL, 0, ( ThreadFunction_ )func, arg, 0, NULL ) ) == NULL )
-
-    #define LOKI_pthread_join( thread ) \
-        ( ( WaitForSingleObject( ( thread ), INFINITE ) != WAIT_OBJECT_0 ) || !CloseHandle( thread ) )
-
-#else
-
-    #include <pthread.h>
-
-    #define LOKI_pthread_t \
-                 pthread_t
-    #define LOKI_pthread_create(handle,attr,func,arg) \
-                 pthread_create(handle,attr,func,arg)
-    #define LOKI_pthread_join(thread) \
-                 pthread_join(thread, NULL)
-
-#endif
+#define LOKI_pthread_t \
+             pthread_t
+#define LOKI_pthread_create(handle,attr,func,arg) \
+             pthread_create(handle,attr,func,arg)
+#define LOKI_pthread_join(thread) \
+             pthread_join(thread, NULL)
 
 // ----------------------------------------------------------------------------
 

@@ -41,11 +41,7 @@
 #include <list>
 #include <memory>
 
-#ifdef _MSC_VER
-#define LOKI_C_CALLING_CONVENTION_QUALIFIER __cdecl
-#else
 #define LOKI_C_CALLING_CONVENTION_QUALIFIER
-#endif
 
 ///  \defgroup  SingletonGroup Singleton
 ///  \defgroup  CreationGroup Creation policies
@@ -318,12 +314,6 @@ namespace Loki
     template <class T> struct CreateStatic
     {
 
-#ifdef _MSC_VER
-#pragma warning( push )
-#pragma warning( disable : 4121 )
-// alignment of a member was sensitive to packing
-#endif // _MSC_VER
-
         union MaxAlign
         {
             char t_[sizeof(T)];
@@ -337,10 +327,6 @@ namespace Loki
             int Test::* pMember_;
             int (Test::*pMemberFn_)(int);
         };
-
-#ifdef _MSC_VER
-#pragma warning( pop )
-#endif // _MSC_VER
 
         static T* Create()
         {

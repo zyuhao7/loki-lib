@@ -53,7 +53,7 @@
 ///
 ///  \par Supported platfroms:
 ///
-///  - Windows (windows.h)
+///  - POSIX threads (pthread.h)
 ///  - POSIX (pthread.h):
 ///    No recursive mutex support with pthread.
 ///    This means: calling Lock() on a Loki::Mutex twice from the
@@ -74,13 +74,8 @@
         #define LOKI_DEFAULT_THREADING ::Loki::ObjectLevelLockable
     #endif
 
-    #if defined(_WIN32) || defined(_WIN64)
-        #include <windows.h>
-        #define LOKI_WINDOWS_H
-    #else
-        #include <pthread.h>
-        #define LOKI_PTHREAD_H
-    #endif
+    #include <pthread.h>
+    #define LOKI_PTHREAD_H
 
 #else
 

@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The Loki Library
 // Copyright (c) 2005 Richard Sposato
-// Copyright (c) 2005 Peter Kümmel
+// Copyright (c) 2005 Peter Kï¿½mmel
 // Permission to use, copy, modify, distribute and sell this software for any 
 //     purpose is hereby granted without fee, provided that the above copyright 
 //     notice appear in all copies and that both that copyright notice and this 
@@ -113,8 +113,6 @@ inline unsigned int GetLongevity( LongLivedSingleton * )
     /// @note Must return a longevity level lower than the one in SmallObj.h.
     return 1;
 }
-
-#if !defined(_MSC_VER) || (_MSC_VER>=1400)
 
 // ----------------------------------------------------------------------------
 //
@@ -248,50 +246,12 @@ inline unsigned int GetLongevity( MortalSingleton * )
 
 // ----------------------------------------------------------------------------
 //
-//    detect memory leaks on MSVC Ide
-//
-// ----------------------------------------------------------------------------
-
-//#define LOKI_MSVC_CHECK_FOR_MEMORY_LEAKS
-#ifdef LOKI_MSVC_CHECK_FOR_MEMORY_LEAKS
-
-#include <crtdbg.h>
-#include <cassert>
-
-void heap_debug()
-{
-    int tmpFlag = _CrtSetDbgFlag( _CRTDBG_REPORT_FLAG );
-
-    // Turn on leak-checking bit
-    tmpFlag |= _CRTDBG_LEAK_CHECK_DF;
-
-    //tmpFlag |= _CRTDBG_CHECK_MasterLWMasterYS_DF;
-
-    // Turn off CRT block checking bit
-    tmpFlag &= ~_CRTDBG_CHECK_CRT_DF;
-
-    // Set flag to the new value
-    _CrtSetDbgFlag( tmpFlag );
-}
-
-#else
-
-void heap_debug()
-{}
-
-#endif
-
-
-// ----------------------------------------------------------------------------
-//
 //    main
 //
 // ----------------------------------------------------------------------------
 
 int main()
 {
-    heap_debug();
-
     cout << endl
          << "This program tests the lifetime policies for Loki's " << endl
          << "Small-Object Allocator and singleton objects that are derived " << endl
@@ -310,14 +270,13 @@ int main()
          << "       SingletonWithLongevity" << endl
          << "   policy. This is tested by the LongLivedSingleton class." << endl
          << endl
-#if !defined(_MSC_VER) || (_MSC_VER>=1400)         
+         
          << "-  FollowIntoDeath: SmallObject has" << endl
          << "       FollowIntoDeath::With<LIFETIME>::AsMasterLiftime" << endl
          << "   policy and the derived Singleton has " << endl
          << "       FollowIntoDeath::AfterMaster<MASTERSINGLETON>::IsDestroyed" << endl
          << "   policy. This is tested by the FollowerSingleton class." << endl
          << endl
-#endif
          << "-  Both SmallObject and derived Singleton use" << endl
          << "       NoDestroy" << endl
          << "   policy. This is tested by the ImmortalSingleton class." << endl
@@ -337,11 +296,9 @@ int main()
     
     SmallObjectChild::Instance().DoThat();
     LongLivedSingleton::Instance().DoThat();
-    
-#if !defined(_MSC_VER) || (_MSC_VER>=1400)         
+
     FollowerSingleton::Instance().DoThat();
-#endif
-    
+
 #define ENABLE_MEMORY_LEAK
 #ifdef ENABLE_MEMORY_LEAK
     ImmortalSingleton::Instance().DoThat();
@@ -353,9 +310,6 @@ int main()
     cout << endl << endl;
 #endif
     
-#if defined(__BORLANDC__) || defined(_MSC_VER)
-    system("PAUSE");
-#endif
 
     cout << endl<< endl << "now leaving main" << endl;
     cout << "________________________________" << endl << endl;

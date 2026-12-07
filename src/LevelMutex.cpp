@@ -35,9 +35,7 @@
 
 #if defined( LOKI_THREAD_LOCAL )
 
-#if !defined( _MSC_VER )
-    #include <unistd.h> // needed for usleep function.
-#endif
+#include <unistd.h> // needed for usleep function.
 #include <algorithm>
 #include <cerrno>
 #if defined( DEBUG ) || defined( _DEBUG )
@@ -934,13 +932,9 @@ MutexErrors::Type ThrowOnBadDesignMutexError::CheckError( MutexErrors::Type erro
 
 void MutexSleepWaits::Wait( void )
 {
-#if defined( _MSC_VER )
-    ::SleepEx( sleepTime, true );
-#else
     if ( 0 == sleepTime )
         sleepTime = 1;
     ::usleep( sleepTime * 1000 );
-#endif
 }
 
 // ----------------------------------------------------------------------------
@@ -949,9 +943,6 @@ SpinLevelMutex::SpinLevelMutex( unsigned int level ) :
     m_mutex(),
     m_level( level )
 {
-#if defined( _MSC_VER )
-    ::InitializeCriticalSection( &m_mutex );
-#else
     const int result = ::pthread_mutex_init( &m_mutex, 0 );
     switch ( result )
     {
@@ -980,7 +971,6 @@ SpinLevelMutex::SpinLevelMutex( unsigned int level ) :
                 "Program does not have resources to initialize another pthread mutex.",
                 level, MutexErrors::NotEnoughResources );
     }
-#endif
 }
 
 // ----------------------------------------------------------------------------
@@ -989,11 +979,7 @@ SpinLevelMutex::~SpinLevelMutex( void )
 {
     try
     {
-#if defined( _MSC_VER )
-        ::DeleteCriticalSection( &m_mutex );
-#else
         ::pthread_mutex_destroy( &m_mutex );
-#endif
     }
     catch ( ... )
     {
@@ -1005,12 +991,7 @@ SpinLevelMutex::~SpinLevelMutex( void )
 
 MutexErrors::Type SpinLevelMutex::Lock( void ) volatile
 {
-    // Have to cast away volatile since Windows CriticalSection class does not
-    // use volatile qualifier.
     SpinLevelMutex * pThis = const_cast< SpinLevelMutex * >( this );
-#if defined( _MSC_VER )
-    ::EnterCriticalSection( &pThis->m_mutex );
-#else
     const int result = ::pthread_mutex_lock( &pThis->m_mutex );
     switch ( result )
     {
@@ -1036,7 +1017,6 @@ MutexErrors::Type SpinLevelMutex::Lock( void ) volatile
             throw MutexException( "This thread does not own the mutex.",
                 GetLevel(), MutexErrors::NotPrivileged );
     }
-#endif
     return MutexErrors::Success;
 }
 
@@ -1044,13 +1024,7 @@ MutexErrors::Type SpinLevelMutex::Lock( void ) volatile
 
 MutexErrors::Type SpinLevelMutex::TryLock( void ) volatile
 {
-    // Have to cast away volatile since Windows CriticalSection class does not
-    // use volatile qualifier.
     SpinLevelMutex * pThis = const_cast< SpinLevelMutex * >( this );
-#if defined( _MSC_VER )
-    const bool locked = ( 0 != ::TryEnterCriticalSection( &pThis->m_mutex ) );
-    return ( locked ) ? MutexErrors::Success : MutexErrors::TryFailed;
-#else
     const int result = ::pthread_mutex_trylock( &pThis->m_mutex );
     switch ( result )
     {
@@ -1067,24 +1041,17 @@ MutexErrors::Type SpinLevelMutex::TryLock( void ) volatile
                 GetLevel(), MutexErrors::InvertedPriority );
     }
     return MutexErrors::TryFailed;
-#endif
 }
 
 // ----------------------------------------------------------------------------
 
 MutexErrors::Type SpinLevelMutex::Unlock( void ) volatile
 {
-    // Have to cast away volatile since Windows CriticalSection class does not
-    // use volatile qualifier.
     SpinLevelMutex * pThis = const_cast< SpinLevelMutex * >( this );
-#if defined( _MSC_VER )
-    ::LeaveCriticalSection( &pThis->m_mutex );
-#else
     const int result = ::pthread_mutex_unlock( &pThis->m_mutex );
     if ( EPERM == result )
         throw MutexException( "current thread did not lock this pthread mutex!",
             GetLevel(), MutexErrors::NotLockedByThread );
-#endif
     return MutexErrors::Success;
 }
 
@@ -1093,9 +1060,6 @@ MutexErrors::Type SpinLevelMutex::Unlock( void ) volatile
 SleepLevelMutex::SleepLevelMutex( unsigned int level ) :
     SpinLevelMutex( level ),
     m_sleepTime( 1 )
-#if defined( _MSC_VER )
-    , m_wakable( true )
-#endif
 {
 }
 
@@ -1104,9 +1068,6 @@ SleepLevelMutex::SleepLevelMutex( unsigned int level ) :
 SleepLevelMutex::SleepLevelMutex( unsigned int level, unsigned int sleepTime ) :
     SpinLevelMutex( level ),
     m_sleepTime( sleepTime )
-#if defined( _MSC_VER )
-    , m_wakable( true )
-#endif
 {
     if ( 0 == m_sleepTime )
         m_sleepTime = 1; // Can't have a resolution less than 1 millisecond.
@@ -1128,11 +1089,7 @@ MutexErrors::Type SleepLevelMutex::Lock( void ) volatile
         locked = ( MutexErrors::Success == TryLock() );
         if ( locked )
             break;
-#if defined( _MSC_VER )
-        ::SleepEx( m_sleepTime, m_wakable );
-#else
         ::usleep( m_sleepTime * 1000 );
-#endif
     }
     return MutexErrors::Success;
 }

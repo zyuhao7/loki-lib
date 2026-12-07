@@ -48,9 +48,7 @@
 	#define D( x ) ;
 #endif
 
-#if defined(_MSC_VER)  || defined(__CYGWIN__)
 #include <time.h>
-#endif
 
 /**
  * \defgroup	FactoriesGroup Factories

@@ -59,28 +59,12 @@ bool WillRedoSingleTests( void )
 
 // ----------------------------------------------------------------------------
 
-#if defined(_WIN32)
-
-    typedef unsigned int ( WINAPI * ThreadFunction_ )( void * );
-
-    #define LOKI_pthread_t HANDLE
-
-    #define LOKI_pthread_create(handle,attr,func,arg) \
-        (int)((*handle=(HANDLE) _beginthreadex (nullptr,0,(ThreadFunction_)func,arg,0,nullptr))==nullptr)
-
-    #define LOKI_pthread_join(thread) \
-        ((::WaitForSingleObject((thread),INFINITE)!=WAIT_OBJECT_0) || !CloseHandle(thread))
-
-#else
-
-    #define LOKI_pthread_t \
-                 pthread_t
-    #define LOKI_pthread_create(handle,attr,func,arg) \
-                 pthread_create(handle,attr,func,arg)
-    #define LOKI_pthread_join(thread) \
-                 pthread_join(thread, NULL)
-
-#endif
+#define LOKI_pthread_t \
+             pthread_t
+#define LOKI_pthread_create(handle,attr,func,arg) \
+             pthread_create(handle,attr,func,arg)
+#define LOKI_pthread_join(thread) \
+             pthread_join(thread, NULL)
 
 using namespace std;
 using namespace Loki;
@@ -154,12 +138,7 @@ void OutputResults( unsigned int loop, uintptr_t value, uintptr_t result )
     if ( !initialized )
     {
         initialized = true;
-        #if defined( _MSC_VER )
-            mutex.GetMutexPolicy().SetSleepTime( 5 );
-            mutex.GetMutexPolicy().SetWakable( true );
-        #else
-            mutex.GetMutexPolicy().SetSleepTime( 1 );
-        #endif
+        mutex.GetMutexPolicy().SetSleepTime( 1 );
     }
 
     MutexLocker locker( mutex );

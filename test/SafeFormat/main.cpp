@@ -23,25 +23,10 @@
 #include "ThreadPool.hpp"
 
 
-#if !defined(_MSC_VER)
-    #if defined(__sparc__)
-        #include <inttypes.h>
-    #else
-        #include <stdint.h>
-    #endif
+#if defined(__sparc__)
+    #include <inttypes.h>
 #else
-    typedef unsigned int uintptr_t;
-#endif
-
-
-#if defined(_MSC_VER)
-#if _MSC_VER >= 1400
-#define sprintf     sprintf_s
-#define _snprintf _snprintf_s
-#else
-#define sprintf     sprintf
-#define _snprintf _snprintf
-#endif
+    #include <stdint.h>
 #endif
 
 using namespace std;
@@ -90,11 +75,7 @@ void TestCase(const string& fmt, T value)
     std::string s;
     const int i1 = SPrintf(s, fmt.c_str())(value);
 
-#ifdef _MSC_VER
-    const int i2 = _snprintf(buf, sizeof(buf), fmt.c_str(), value);
-#else
     const int i2 = snprintf(buf, sizeof(buf), fmt.c_str(), value);
-#endif
 
     if (i1 != i2 || s != buf)
     {

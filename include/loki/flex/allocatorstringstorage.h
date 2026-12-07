@@ -254,7 +254,7 @@ public:
 
     void swap(AllocatorStringStorage& rhs)
     {
-        // @@@ The following line is commented due to a bug in MSVC
+        // @@@ The following line is commented due to a compiler bug
         //std::swap(lhsAlloc, rhsAlloc);
         std::swap(pData_, rhs.pData_);
     }

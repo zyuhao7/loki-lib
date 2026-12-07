@@ -1,7 +1,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 // Unit Test for Loki
 //
-// Copyright Terje Slettebø and Pavel Vozenilek 2002.
+// Copyright Terje Slettebï¿½ and Pavel Vozenilek 2002.
 //
 // Permission to use, copy, modify, and distribute this software for any
 // purpose is hereby granted without fee, provided that this copyright and
@@ -66,10 +66,6 @@ public:
 
     testAssert("TypeAt",r,result);
 
-    #if !(defined(_MSC_VER) && !defined(__INTEL_COMPILER) && !defined(__MWERKS__) && _MSC_VER < 1300)
-
-    // TypeAtNonStrict works like TypeAt on MSVC 6.0
-
     r=SameType<TypeAtNonStrict<NullType,0>::Result,NullType>::value &&
       SameType<TypeAtNonStrict<CharList,0>::Result,char>::value &&
       SameType<TypeAtNonStrict<CharIntDoubleList,2>::Result,double>::value &&
@@ -78,23 +74,12 @@ public:
 
     testAssert("TypeAtNonStrict",r,result);
 
-    #else
-
-    testAssert("TypeAtNonStrict",false,result,false);
-
-    #endif
-
     r=IndexOf<NullType,char>::value==-1 &&
       IndexOf<CharList,char>::value==0 &&
       IndexOf<CharIntDoubleList,double>::value==2 &&
       IndexOf<CharIntDoubleList,long>::value==-1;
 
     testAssert("IndexOf",r,result);
-
-    #if !(defined(_MSC_VER) && !defined(__INTEL_COMPILER) && !defined(__MWERKS__) && _MSC_VER < 1300)
-
-    // Append, Erase, EraseAll, NoDuplicates, Replace, ReplaceAll, Reverse,
-    // MostDerived and DerivedToFront doesn't work on MSVC 6.0
 
 #ifndef LOKI_DISABLE_TYPELIST_MACROS
 
@@ -261,21 +246,6 @@ public:
       testAssert("DerivedToFront",r,result);
 
 #endif //LOKI_DISABLE_TYPELIST_MACROS
-
-
-
-    #else
-
-    testAssert("Append",false,result,false);
-    testAssert("Erase",false,result,false);
-    testAssert("EraseAll",false,result,false);
-    testAssert("NoDuplicates",false,result,false);
-    testAssert("Replace",false,result,false);
-    testAssert("Reverse",false,result,false);
-    testAssert("MostDerived",false,result,false);
-    testAssert("DerivedToFront",false,result,false);
-
-    #endif
 
     std::cout << '\n';
     }

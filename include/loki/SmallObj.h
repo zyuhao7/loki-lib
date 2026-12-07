@@ -50,12 +50,6 @@
 #define LOKI_DEFAULT_SMALLOBJ_LIFETIME ::Loki::LongevityLifetime::DieAsSmallObjectParent
 #endif
 
-#if defined(LOKI_SMALL_OBJECT_USE_NEW_ARRAY) && defined(_MSC_VER)
-#pragma message("Don't define LOKI_SMALL_OBJECT_USE_NEW_ARRAY when using a Microsoft compiler to prevent memory leaks.")
-#pragma message("now calling '#undef LOKI_SMALL_OBJECT_USE_NEW_ARRAY'")
-#undef LOKI_SMALL_OBJECT_USE_NEW_ARRAY
-#endif
-
 ///  \defgroup  SmallObjectGroup Small objects
 ///
 ///  \defgroup  SmallObjectGroupInternal Internals
@@ -383,7 +377,7 @@ namespace Loki
      by a SingletonHolder template are
          - LongevityLifetime::DieAsSmallObjectParent / LongevityLifetime::DieAsSmallObjectChild
          - SingletonWithLongevity
-         - FollowIntoDeath (not supported by MSVC 7.1)
+         - FollowIntoDeath
          - NoDestroy
 
      The default lifetime of Small-Objects is
@@ -467,12 +461,7 @@ namespace Loki
     public:
 
         /// Throwing single-object new throws bad_alloc when allocation fails.
-#ifdef _MSC_VER
-        /// @note MSVC complains about non-empty exception specification lists.
-        static void * operator new ( std::size_t size )
-#else
         static void * operator new ( std::size_t size ) throw ( std::bad_alloc )
-#endif
         {
             typename MyThreadingModel::Lock lock;
             (void)lock; // get rid of warning
@@ -520,13 +509,8 @@ namespace Loki
 #ifdef LOKI_SMALL_OBJECT_USE_NEW_ARRAY
 
         /// Throwing array-object new throws bad_alloc when allocation fails.
-#ifdef _MSC_VER
-        /// @note MSVC complains about non-empty exception specification lists.
-        static void * operator new [] ( std::size_t size )
-#else
         static void * operator new [] ( std::size_t size )
             throw ( std::bad_alloc )
-#endif
         {
             typename MyThreadingModel::Lock lock;
             (void)lock; // get rid of warning
