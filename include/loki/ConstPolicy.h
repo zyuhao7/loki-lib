@@ -28,15 +28,12 @@
 
 // $Id$
 
-
-namespace Loki
-{
+namespace Loki {
 
 ////////////////////////////////////////////////////////////////////////////////
 /// @note These policy classes are used in LockingPtr and SmartPtr to define
 ///  how const is propagated from the pointee.
 ////////////////////////////////////////////////////////////////////////////////
-
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \class DontPropagateConst
@@ -45,11 +42,10 @@ namespace Loki
 ///  Don't propagate constness of pointed or referred object.
 ////////////////////////////////////////////////////////////////////////////////
 
-    template< class T >
-    struct DontPropagateConst
-    {
-        typedef T Type;
-    };
+template <class T>
+struct DontPropagateConst {
+    typedef T Type;
+};
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \class PropagateConst
@@ -58,17 +54,16 @@ namespace Loki
 ///  Propagate constness of pointed or referred object.
 ////////////////////////////////////////////////////////////////////////////////
 
-    template< class T >
-    struct PropagateConst
-    {
-        typedef const T Type;
-    };
+template <class T>
+struct PropagateConst {
+    typedef const T Type;
+};
 
 // default will not break existing code
 #ifndef LOKI_DEFAULT_CONSTNESS
 #define LOKI_DEFAULT_CONSTNESS ::Loki::DontPropagateConst
 #endif
 
-} // end namespace Loki
+}  // end namespace Loki
 
-#endif // end file guardian
+#endif  // end file guardian

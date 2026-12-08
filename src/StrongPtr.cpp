@@ -24,126 +24,99 @@
 
 // $Id$
 
-
 #include <loki/StrongPtr.h>
-
 #include <memory.h>
 #ifdef DO_EXTRA_LOKI_TESTS
-    #include <cassert>
+#include <cassert>
 #endif
 
 #include <loki/SmallObj.h>
 
 // ----------------------------------------------------------------------------
 
-namespace Loki
-{
+namespace Loki {
 
-namespace Private
-{
+namespace Private {
 
 // ----------------------------------------------------------------------------
 
-OneOwnerRefCountInfo::OneOwnerRefCountInfo( SingleOwnerRefCount * ptr )
-    : m_pointer( NULL )
-    , m_strongPtr( ptr )
-    , m_weakCount( ( NULL == ptr ) ? 1 : 0 )
-{
-    assert( NULL != this );
+OneOwnerRefCountInfo::OneOwnerRefCountInfo(SingleOwnerRefCount* ptr)
+    : m_pointer(NULL), m_strongPtr(ptr), m_weakCount((NULL == ptr) ? 1 : 0) {
+    assert(NULL != this);
 }
 
 // ----------------------------------------------------------------------------
 
-OneOwnerRefCountInfo::OneOwnerRefCountInfo( const void * p,
-    SingleOwnerRefCount * ptr )
-    : m_pointer( p )
-    , m_strongPtr( ptr )
-    , m_weakCount( ( NULL == ptr ) ? 1 : 0 )
-{
-    assert( NULL != this );
+OneOwnerRefCountInfo::OneOwnerRefCountInfo(const void* p,
+                                           SingleOwnerRefCount* ptr)
+    : m_pointer(p), m_strongPtr(ptr), m_weakCount((NULL == ptr) ? 1 : 0) {
+    assert(NULL != this);
 }
 
 // ----------------------------------------------------------------------------
 
-void OneOwnerRefCountInfo::SetStrongCoPtr( SingleOwnerRefCount * ptr )
-{
-    assert( NULL != this );
+void OneOwnerRefCountInfo::SetStrongCoPtr(SingleOwnerRefCount* ptr) {
+    assert(NULL != this);
     m_strongPtr = ptr;
 }
 
 // ----------------------------------------------------------------------------
 
-} // end namespace Private
+}  // end namespace Private
 
 // ----------------------------------------------------------------------------
 
-TwoRefCounts::TwoRefCounts( bool strong )
-    : m_counts( NULL )
-{
-    void * temp = SmallObject<>::operator new(
-        sizeof(Loki::Private::TwoRefCountInfo) );
+TwoRefCounts::TwoRefCounts(bool strong) : m_counts(NULL) {
+    void* temp =
+        SmallObject<>::operator new(sizeof(Loki::Private::TwoRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( temp != 0 );
+    assert(temp != 0);
 #endif
-    m_counts = new ( temp ) Loki::Private::TwoRefCountInfo( strong );
+    m_counts = new (temp) Loki::Private::TwoRefCountInfo(strong);
 }
 
 // ----------------------------------------------------------------------------
 
-TwoRefCounts::TwoRefCounts( const void * p, bool strong )
-    : m_counts( NULL )
-{
-    void * temp = SmallObject<>::operator new(
-        sizeof(Loki::Private::TwoRefCountInfo) );
+TwoRefCounts::TwoRefCounts(const void* p, bool strong) : m_counts(NULL) {
+    void* temp =
+        SmallObject<>::operator new(sizeof(Loki::Private::TwoRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( temp != 0 );
+    assert(temp != 0);
 #endif
-    void * p2 = const_cast< void * >( p );
-    m_counts = new ( temp ) Loki::Private::TwoRefCountInfo( p2, strong );
+    void* p2 = const_cast<void*>(p);
+    m_counts = new (temp) Loki::Private::TwoRefCountInfo(p2, strong);
 }
 
 // ----------------------------------------------------------------------------
 
-TwoRefCounts::TwoRefCounts( const TwoRefCounts & rhs, bool isNull, bool strong )
-    : m_counts( ( isNull ) ? NULL : rhs.m_counts )
-{
-    if ( isNull )
-    {
-        void * temp = SmallObject<>::operator new(
-            sizeof(Loki::Private::TwoRefCountInfo) );
-        assert( temp != 0 );
-        m_counts = new ( temp ) Loki::Private::TwoRefCountInfo( strong );
-    }
-    else
-    {
-        Increment( strong );
+TwoRefCounts::TwoRefCounts(const TwoRefCounts& rhs, bool isNull, bool strong)
+    : m_counts((isNull) ? NULL : rhs.m_counts) {
+    if (isNull) {
+        void* temp =
+            SmallObject<>::operator new(sizeof(Loki::Private::TwoRefCountInfo));
+        assert(temp != 0);
+        m_counts = new (temp) Loki::Private::TwoRefCountInfo(strong);
+    } else {
+        Increment(strong);
     }
 }
 
 // ----------------------------------------------------------------------------
 
-void TwoRefCounts::Increment( bool strong )
-{
-    if ( strong )
-    {
+void TwoRefCounts::Increment(bool strong) {
+    if (strong) {
         m_counts->IncStrongCount();
-    }
-    else
-    {
+    } else {
         m_counts->IncWeakCount();
     }
 }
 
 // ----------------------------------------------------------------------------
 
-bool TwoRefCounts::Decrement( bool strong )
-{
-    if ( strong )
-    {
+bool TwoRefCounts::Decrement(bool strong) {
+    if (strong) {
         m_counts->DecStrongCount();
-    }
-    else
-    {
+    } else {
         m_counts->DecWeakCount();
     }
     return !m_counts->HasStrongPointer();
@@ -151,253 +124,216 @@ bool TwoRefCounts::Decrement( bool strong )
 
 // ----------------------------------------------------------------------------
 
-void TwoRefCounts::Swap( TwoRefCounts & rhs )
-{
-    ::std::swap( m_counts, rhs.m_counts );
+void TwoRefCounts::Swap(TwoRefCounts& rhs) {
+    ::std::swap(m_counts, rhs.m_counts);
 }
 
 // ----------------------------------------------------------------------------
 
-void TwoRefCounts::ZapPointer( void )
-{
+void TwoRefCounts::ZapPointer(void) {
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( !m_counts->HasStrongPointer() );
+    assert(!m_counts->HasStrongPointer());
 #endif
-    if ( m_counts->HasWeakPointer() )
-    {
+    if (m_counts->HasWeakPointer()) {
         m_counts->ZapPointer();
-    }
-    else
-    {
-        SmallObject<>::operator delete ( m_counts,
-            sizeof(Loki::Private::TwoRefCountInfo) );
+    } else {
+        SmallObject<>::operator delete(m_counts,
+                                       sizeof(Loki::Private::TwoRefCountInfo));
         m_counts = NULL;
     }
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefCount::SingleOwnerRefCount( bool strong )
-    : m_info( NULL )
-{
-    assert( NULL != this );
+SingleOwnerRefCount::SingleOwnerRefCount(bool strong) : m_info(NULL) {
+    assert(NULL != this);
 
-    void * temp = SmallObject<>::operator new(
-        sizeof(Loki::Private::OneOwnerRefCountInfo) );
+    void* temp = SmallObject<>::operator new(
+        sizeof(Loki::Private::OneOwnerRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( temp != 0 );
+    assert(temp != 0);
 #endif
 
-    SingleOwnerRefCount * ptr = ( strong ) ? this : NULL;
-    m_info = new ( temp ) ::Loki::Private::OneOwnerRefCountInfo( ptr );
+    SingleOwnerRefCount* ptr = (strong) ? this : NULL;
+    m_info = new (temp)::Loki::Private::OneOwnerRefCountInfo(ptr);
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefCount::SingleOwnerRefCount( const void * p, bool strong )
-    : m_info( NULL )
-{
-    assert( NULL != this );
+SingleOwnerRefCount::SingleOwnerRefCount(const void* p, bool strong)
+    : m_info(NULL) {
+    assert(NULL != this);
 
-    void * temp = SmallObject<>::operator new(
-        sizeof(Loki::Private::OneOwnerRefCountInfo) );
+    void* temp = SmallObject<>::operator new(
+        sizeof(Loki::Private::OneOwnerRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( temp != 0 );
+    assert(temp != 0);
 #endif
 
-    SingleOwnerRefCount * ptr = ( strong ) ? this : NULL;
-    m_info = new ( temp ) ::Loki::Private::OneOwnerRefCountInfo( p, ptr );
+    SingleOwnerRefCount* ptr = (strong) ? this : NULL;
+    m_info = new (temp)::Loki::Private::OneOwnerRefCountInfo(p, ptr);
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefCount::SingleOwnerRefCount( const SingleOwnerRefCount & rhs,
-    bool strong )
-    : m_info( NULL )
-{
-    assert( NULL != this );
+SingleOwnerRefCount::SingleOwnerRefCount(const SingleOwnerRefCount& rhs,
+                                         bool strong)
+    : m_info(NULL) {
+    assert(NULL != this);
 
-    if ( strong && rhs.HasStrongPointer() )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (strong && rhs.HasStrongPointer()) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 
     m_info = rhs.m_info;
-    if ( strong )
-    {
-        m_info->SetStrongCoPtr( this );
-    }
-    else
-    {
+    if (strong) {
+        m_info->SetStrongCoPtr(this);
+    } else {
         m_info->IncWeakCount();
     }
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefCount::SingleOwnerRefCount( const SingleOwnerRefCount & rhs,
-    bool isNull, bool strong )
-    : m_info( NULL )
-{
-    assert( NULL != this );
+SingleOwnerRefCount::SingleOwnerRefCount(const SingleOwnerRefCount& rhs,
+                                         bool isNull, bool strong)
+    : m_info(NULL) {
+    assert(NULL != this);
 
-    if ( isNull )
-    {
-        void * temp = SmallObject<>::operator new(
-            sizeof(Loki::Private::OneOwnerRefCountInfo) );
+    if (isNull) {
+        void* temp = SmallObject<>::operator new(
+            sizeof(Loki::Private::OneOwnerRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-        assert( temp != 0 );
+        assert(temp != 0);
 #endif
 
-        SingleOwnerRefCount * ptr = ( strong ) ? this : NULL;
-        m_info = new ( temp ) ::Loki::Private::OneOwnerRefCountInfo( ptr );
+        SingleOwnerRefCount* ptr = (strong) ? this : NULL;
+        m_info = new (temp)::Loki::Private::OneOwnerRefCountInfo(ptr);
         return;
     }
 
-    if ( strong && rhs.HasStrongPointer() )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (strong && rhs.HasStrongPointer()) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 
     m_info = rhs.m_info;
-    if ( strong )
-    {
-        m_info->SetStrongCoPtr( this );
-    }
-    else
-    {
+    if (strong) {
+        m_info->SetStrongCoPtr(this);
+    } else {
         m_info->IncWeakCount();
     }
 }
 
 // ----------------------------------------------------------------------------
 
-void SingleOwnerRefCount::Swap( SingleOwnerRefCount & rhs )
-{
-    assert( NULL != this );
+void SingleOwnerRefCount::Swap(SingleOwnerRefCount& rhs) {
+    assert(NULL != this);
 
-    if ( IsStrong() && rhs.IsStrong() )
-    {
+    if (IsStrong() && rhs.IsStrong()) {
         // These two strong pointers are trading resources.
-        SingleOwnerRefCount * temp = rhs.m_info->GetStrongCoPointer();
-        rhs.m_info->SetStrongCoPtr( this );
-        m_info->SetStrongCoPtr( temp );
+        SingleOwnerRefCount* temp = rhs.m_info->GetStrongCoPointer();
+        rhs.m_info->SetStrongCoPtr(this);
+        m_info->SetStrongCoPtr(temp);
     }
-    ::std::swap( m_info, rhs.m_info );
+    ::std::swap(m_info, rhs.m_info);
 }
 
 // ----------------------------------------------------------------------------
 
-bool SingleOwnerRefCount::Release( bool strong )
-{
-    assert( NULL != this );
+bool SingleOwnerRefCount::Release(bool strong) {
+    assert(NULL != this);
 
-    assert( strong == IsStrong() );
-    if ( strong )
-    {
-        m_info->SetStrongCoPtr( NULL );
+    assert(strong == IsStrong());
+    if (strong) {
+        m_info->SetStrongCoPtr(NULL);
         return true;
     }
 
-    assert( 0 < m_info->GetWeakCount() );
+    assert(0 < m_info->GetWeakCount());
     m_info->DecWeakCount();
-    const bool noOwner = ( !m_info->HasStrongPointer() );
-    return ( ( 0 == m_info->GetWeakCount() ) && noOwner );
+    const bool noOwner = (!m_info->HasStrongPointer());
+    return ((0 == m_info->GetWeakCount()) && noOwner);
 }
 
 // ----------------------------------------------------------------------------
 
-void SingleOwnerRefCount::ZapPointer( void )
-{
-    assert( !m_info->HasStrongPointer() );
-    if ( m_info->HasWeakPointer() )
-    {
+void SingleOwnerRefCount::ZapPointer(void) {
+    assert(!m_info->HasStrongPointer());
+    if (m_info->HasWeakPointer()) {
         m_info->ZapPointer();
-    }
-    else
-    {
-        SmallObject<>::operator delete ( m_info,
-            sizeof(Loki::Private::OneOwnerRefCountInfo) );
+    } else {
+        SmallObject<>::operator delete(
+            m_info, sizeof(Loki::Private::OneOwnerRefCountInfo));
         m_info = NULL;
     }
 }
 
 // ----------------------------------------------------------------------------
 
-void SingleOwnerRefCount::SetPointer( void * p )
-{
-    assert( NULL != this );
-    if ( IsStrong() || ( 1 == m_info->GetWeakCount() ) )
-    {
+void SingleOwnerRefCount::SetPointer(void* p) {
+    assert(NULL != this);
+    if (IsStrong() || (1 == m_info->GetWeakCount())) {
         // Only a strong pointer or the last weak pointer may change a resource.
-        m_info->SetPointer( p );
+        m_info->SetPointer(p);
     }
 }
 
 // ----------------------------------------------------------------------------
 
-TwoRefLinks::TwoRefLinks( const void * p, bool strong )
-    : m_pointer( const_cast< void * >( p ) )
-    , m_prev( this )
-    , m_next( this )
-    , m_strong( strong )
-{
-    assert( IsValid() );
+TwoRefLinks::TwoRefLinks(const void* p, bool strong)
+    : m_pointer(const_cast<void*>(p)),
+      m_prev(this),
+      m_next(this),
+      m_strong(strong) {
+    assert(IsValid());
 }
 
 // ----------------------------------------------------------------------------
 
-TwoRefLinks::TwoRefLinks( const TwoRefLinks & rhs, bool strong )
-    : m_pointer( rhs.m_pointer )
-    , m_prev( const_cast< TwoRefLinks * >( &rhs ) )
-    , m_next( rhs.m_next )
-    , m_strong( strong )
-{
+TwoRefLinks::TwoRefLinks(const TwoRefLinks& rhs, bool strong)
+    : m_pointer(rhs.m_pointer),
+      m_prev(const_cast<TwoRefLinks*>(&rhs)),
+      m_next(rhs.m_next),
+      m_strong(strong) {
     m_prev->m_next = this;
     m_next->m_prev = this;
 
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( rhs.m_next->HasNextNode( this ) );
-    assert( rhs.m_prev->HasPrevNode( this ) );
-    assert( CountPrevCycle( this ) == CountNextCycle( &rhs ) );
+    assert(rhs.m_next->HasNextNode(this));
+    assert(rhs.m_prev->HasPrevNode(this));
+    assert(CountPrevCycle(this) == CountNextCycle(&rhs));
 #endif
-    assert( IsValid() );
+    assert(IsValid());
 }
 
 // ----------------------------------------------------------------------------
 
-TwoRefLinks::TwoRefLinks( const TwoRefLinks & rhs, bool isNull, bool strong )
-    : m_pointer( ( isNull ) ? 0 : rhs.m_pointer )
-    , m_prev( ( isNull ) ? 0 : const_cast< TwoRefLinks * >( &rhs ) )
-    , m_next( ( isNull ) ? 0 : rhs.m_next )
-    , m_strong( strong )
-{
-    assert( rhs.IsValid() );
+TwoRefLinks::TwoRefLinks(const TwoRefLinks& rhs, bool isNull, bool strong)
+    : m_pointer((isNull) ? 0 : rhs.m_pointer),
+      m_prev((isNull) ? 0 : const_cast<TwoRefLinks*>(&rhs)),
+      m_next((isNull) ? 0 : rhs.m_next),
+      m_strong(strong) {
+    assert(rhs.IsValid());
 
-    if ( isNull )
-    {
+    if (isNull) {
         m_prev = m_next = this;
-    }
-    else
-    {
+    } else {
         m_prev->m_next = this;
         m_next->m_prev = this;
-        assert( rhs.m_next->HasNextNode( this ) );
-        assert( rhs.m_prev->HasPrevNode( this ) );
-        assert( CountPrevCycle( this ) == CountNextCycle( &rhs ) );
+        assert(rhs.m_next->HasNextNode(this));
+        assert(rhs.m_prev->HasPrevNode(this));
+        assert(CountPrevCycle(this) == CountNextCycle(&rhs));
     }
-    assert( IsValid() );
+    assert(IsValid());
 }
 
 // ----------------------------------------------------------------------------
 
-TwoRefLinks::~TwoRefLinks( void )
-{
-    assert( IsValid() );
+TwoRefLinks::~TwoRefLinks(void) {
+    assert(IsValid());
 
-    if ( ( NULL != m_prev ) && ( this != m_prev ) )
-    {
-        TwoRefLinks * next = m_next;
+    if ((NULL != m_prev) && (this != m_prev)) {
+        TwoRefLinks* next = m_next;
         m_prev->m_next = next;
         m_next->m_prev = m_prev;
     }
@@ -405,43 +341,36 @@ TwoRefLinks::~TwoRefLinks( void )
 
 // ----------------------------------------------------------------------------
 
-void TwoRefLinks::SetPointer( void * p )
-{
-    assert( IsValid() );
+void TwoRefLinks::SetPointer(void* p) {
+    assert(IsValid());
 
-    TwoRefLinks * node = m_next;
-    if ( ( this == node ) || ( NULL == node ) )
-    {
+    TwoRefLinks* node = m_next;
+    if ((this == node) || (NULL == node)) {
         m_pointer = p;
         return;
     }
 
-    while ( node != this )
-    {
+    while (node != this) {
         node->m_pointer = p;
         node = node->m_next;
     }
     m_pointer = p;
 
-    assert( IsValid() );
+    assert(IsValid());
 }
 
 // ----------------------------------------------------------------------------
 
-bool TwoRefLinks::Release( bool strong )
-{
-    assert( IsValid() );
-    assert( strong == m_strong );
+bool TwoRefLinks::Release(bool strong) {
+    assert(IsValid());
+    assert(strong == m_strong);
     (void)strong;
 
-    if ( NULL == m_next )
-    {
+    if (NULL == m_next) {
         // Return false so it does not try to destroy shared object
         // more than once.
         return false;
-    }
-    else if ( m_next == this )
-    {
+    } else if (m_next == this) {
         // Set these to NULL to prevent re-entrancy.
         m_prev = NULL;
         m_next = NULL;
@@ -449,40 +378,36 @@ bool TwoRefLinks::Release( bool strong )
         return true;
     }
 
-    assert( this != m_prev );
-    assert( NULL != m_prev );
+    assert(this != m_prev);
+    assert(NULL != m_prev);
     // If a single node is strong, then return false so it won't release.
-    if ( HasStrongPointer() )
-    {
+    if (HasStrongPointer()) {
         // A cyclic chain of pointers is only as strong as the strongest link.
         m_prev->m_next = m_next;
         m_next->m_prev = m_prev;
         m_next = this;
         m_prev = this;
-        assert( IsValid() );
+        assert(IsValid());
         return false;
     }
 
-    assert( IsValid() );
+    assert(IsValid());
     return true;
 }
 
 // ----------------------------------------------------------------------------
 
-void TwoRefLinks::ZapAllNodes( void )
-{
-    assert( IsValid() );
+void TwoRefLinks::ZapAllNodes(void) {
+    assert(IsValid());
 
-    TwoRefLinks * p = m_prev;
-    if ( ( this == p ) || ( NULL == p ) )
-        return;
+    TwoRefLinks* p = m_prev;
+    if ((this == p) || (NULL == p)) return;
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( AllNodesHaveSamePointer() );
+    assert(AllNodesHaveSamePointer());
 #endif
 
-    while ( p != this )
-    {
-        TwoRefLinks * p1 = p->m_prev;
+    while (p != this) {
+        TwoRefLinks* p1 = p->m_prev;
         p->m_pointer = NULL;
         p->m_next = p;
         p->m_prev = p;
@@ -492,27 +417,23 @@ void TwoRefLinks::ZapAllNodes( void )
     m_next = this;
     m_prev = this;
 
-    assert( IsValid() );
+    assert(IsValid());
 }
 
 // ----------------------------------------------------------------------------
 
-void TwoRefLinks::Swap( TwoRefLinks & rhs )
-{
-    assert( IsValid() );
-    assert( rhs.IsValid() );
-    if ( GetPointer() == rhs.GetPointer() )
-        return;
+void TwoRefLinks::Swap(TwoRefLinks& rhs) {
+    assert(IsValid());
+    assert(rhs.IsValid());
+    if (GetPointer() == rhs.GetPointer()) return;
 
-    ::std::swap( rhs.m_pointer, m_pointer );
-    if (m_next == this)
-    {
+    ::std::swap(rhs.m_pointer, m_pointer);
+    if (m_next == this) {
 #ifdef DO_EXTRA_LOKI_TESTS
         // This is in a cycle by itself.
         assert(m_prev == this);
 #endif
-        if (rhs.m_next == &rhs)
-        {
+        if (rhs.m_next == &rhs) {
 #ifdef DO_EXTRA_LOKI_TESTS
             assert(rhs.m_prev == &rhs);
 #endif
@@ -525,11 +446,10 @@ void TwoRefLinks::Swap( TwoRefLinks & rhs )
         rhs.m_next = rhs.m_prev = &rhs;
         return;
     }
-    if (rhs.m_next == &rhs)
-    {
+    if (rhs.m_next == &rhs) {
 #ifdef DO_EXTRA_LOKI_TESTS
         // rhs is in a cycle by itself.
-        assert( rhs.m_prev == &rhs );
+        assert(rhs.m_prev == &rhs);
 #endif
         rhs.m_prev = m_prev;
         rhs.m_next = m_next;
@@ -537,25 +457,21 @@ void TwoRefLinks::Swap( TwoRefLinks & rhs )
         m_next = m_prev = this;
         return;
     }
-    if (m_next == &rhs ) // rhs is next neighbour
+    if (m_next == &rhs)  // rhs is next neighbour
     {
-        if ( m_prev == &rhs )
-            return;  // cycle of 2 pointers - no need to swap.
+        if (m_prev == &rhs) return;  // cycle of 2 pointers - no need to swap.
         std::swap(m_prev, m_next);
         std::swap(rhs.m_prev, rhs.m_next);
         std::swap(rhs.m_prev, m_next);
-        std::swap(rhs.m_prev->m_next,m_next->m_prev);
-    }
-    else if ( m_prev == &rhs ) // rhs is prev neighbor
+        std::swap(rhs.m_prev->m_next, m_next->m_prev);
+    } else if (m_prev == &rhs)  // rhs is prev neighbor
     {
-        if ( m_next == &rhs )
-            return;  // cycle of 2 pointers - no need to swap.
-        std::swap( m_prev, m_next );
-        std::swap( rhs.m_next, rhs.m_prev );
-        std::swap( rhs.m_next, m_prev );
-        std::swap( rhs.m_next->m_prev, m_prev->m_next );
-    }
-    else // not neighhbors
+        if (m_next == &rhs) return;  // cycle of 2 pointers - no need to swap.
+        std::swap(m_prev, m_next);
+        std::swap(rhs.m_next, rhs.m_prev);
+        std::swap(rhs.m_next, m_prev);
+        std::swap(rhs.m_next->m_prev, m_prev->m_next);
+    } else  // not neighhbors
     {
         std::swap(m_prev, rhs.m_prev);
         std::swap(m_next, rhs.m_next);
@@ -563,63 +479,49 @@ void TwoRefLinks::Swap( TwoRefLinks & rhs )
         std::swap(m_next->m_prev, rhs.m_next->m_prev);
     }
 
-    assert( IsValid() );
-    assert( rhs.IsValid() );
+    assert(IsValid());
+    assert(rhs.IsValid());
 }
 
 // ----------------------------------------------------------------------------
 
-bool TwoRefLinks::AllNodesHaveSamePointer( void ) const
-{
-    const TwoRefLinks * next = m_next;
-    if ( NULL == next )
-        return true;
-    do
-    {
-        if ( next->m_pointer != m_pointer )
-            return false;
+bool TwoRefLinks::AllNodesHaveSamePointer(void) const {
+    const TwoRefLinks* next = m_next;
+    if (NULL == next) return true;
+    do {
+        if (next->m_pointer != m_pointer) return false;
         next = next->m_next;
-    } while ( next != this );
+    } while (next != this);
     return true;
 }
 
 // ----------------------------------------------------------------------------
 
-unsigned int TwoRefLinks::CountPrevCycle( const TwoRefLinks * pThis )
-{
-    if ( NULL == pThis )
-        return 0;
-    const TwoRefLinks * p = pThis->m_prev;
-    if ( NULL == p )
-        return 0;
-    if ( pThis == p )
-        return 1;
+unsigned int TwoRefLinks::CountPrevCycle(const TwoRefLinks* pThis) {
+    if (NULL == pThis) return 0;
+    const TwoRefLinks* p = pThis->m_prev;
+    if (NULL == p) return 0;
+    if (pThis == p) return 1;
 
     unsigned int count = 1;
-    do
-    {
+    do {
         p = p->m_prev;
         ++count;
-    } while ( p != pThis );
+    } while (p != pThis);
 
     return count;
 }
 
 // ----------------------------------------------------------------------------
 
-unsigned int TwoRefLinks::CountNextCycle( const TwoRefLinks * pThis )
-{
-    if ( NULL == pThis )
-        return 0;
-    const TwoRefLinks * p = pThis->m_next;
-    if ( NULL == p )
-        return 0;
-    if ( pThis == p )
-        return 1;
+unsigned int TwoRefLinks::CountNextCycle(const TwoRefLinks* pThis) {
+    if (NULL == pThis) return 0;
+    const TwoRefLinks* p = pThis->m_next;
+    if (NULL == p) return 0;
+    if (pThis == p) return 1;
 
     unsigned int count = 1;
-    while ( p != pThis )
-    {
+    while (p != pThis) {
         p = p->m_next;
         ++count;
     }
@@ -629,18 +531,13 @@ unsigned int TwoRefLinks::CountNextCycle( const TwoRefLinks * pThis )
 
 // ----------------------------------------------------------------------------
 
-bool TwoRefLinks::HasPrevNode( const TwoRefLinks * p ) const
-{
-    if ( this == p )
-        return true;
+bool TwoRefLinks::HasPrevNode(const TwoRefLinks* p) const {
+    if (this == p) return true;
 
-    const TwoRefLinks * prev = m_prev;
-    if ( NULL == prev )
-        return false;
-    while ( prev != this )
-    {
-        if ( p == prev )
-            return true;
+    const TwoRefLinks* prev = m_prev;
+    if (NULL == prev) return false;
+    while (prev != this) {
+        if (p == prev) return true;
         prev = prev->m_prev;
     }
     return false;
@@ -648,18 +545,13 @@ bool TwoRefLinks::HasPrevNode( const TwoRefLinks * p ) const
 
 // ----------------------------------------------------------------------------
 
-bool TwoRefLinks::HasNextNode( const TwoRefLinks * p ) const
-{
-    if ( this == p )
-        return true;
+bool TwoRefLinks::HasNextNode(const TwoRefLinks* p) const {
+    if (this == p) return true;
 
-    const TwoRefLinks * next = m_next;
-    if ( NULL == next )
-        return false;
-    while ( next != this )
-    {
-        if ( p == next )
-            return true;
+    const TwoRefLinks* next = m_next;
+    if (NULL == next) return false;
+    while (next != this) {
+        if (p == next) return true;
         next = next->m_next;
     }
     return false;
@@ -667,17 +559,13 @@ bool TwoRefLinks::HasNextNode( const TwoRefLinks * p ) const
 
 // ----------------------------------------------------------------------------
 
-bool TwoRefLinks::HasStrongPointer( void ) const
-{
-    assert( IsValid() );
+bool TwoRefLinks::HasStrongPointer(void) const {
+    assert(IsValid());
 
-    const TwoRefLinks * next = m_next;
-    if ( NULL == next )
-        return false;
-    while ( next != this )
-    {
-        if ( next->m_strong )
-            return true;
+    const TwoRefLinks* next = m_next;
+    if (NULL == next) return false;
+    while (next != this) {
+        if (next->m_strong) return true;
         next = next->m_next;
     }
     return false;
@@ -685,66 +573,55 @@ bool TwoRefLinks::HasStrongPointer( void ) const
 
 // ----------------------------------------------------------------------------
 
-bool TwoRefLinks::Merge( TwoRefLinks & rhs )
-{
-    assert( IsValid() );
-    assert( rhs.IsValid() );
+bool TwoRefLinks::Merge(TwoRefLinks& rhs) {
+    assert(IsValid());
+    assert(rhs.IsValid());
 
-    if ( NULL == m_next )
-    {
-        assert( NULL == m_prev );
+    if (NULL == m_next) {
+        assert(NULL == m_prev);
         return false;
     }
-    TwoRefLinks * prhs = &rhs;
-    if ( prhs == this )
-        return true;
-    if ( NULL == prhs->m_next )
-    {
-        assert( NULL == prhs->m_prev );
+    TwoRefLinks* prhs = &rhs;
+    if (prhs == this) return true;
+    if (NULL == prhs->m_next) {
+        assert(NULL == prhs->m_prev);
         return true;
     }
 
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( CountPrevCycle( prhs ) == CountNextCycle( prhs ) );
+    assert(CountPrevCycle(prhs) == CountNextCycle(prhs));
 #endif
     // If rhs node is already in this cycle, then no need to merge.
-    if ( HasPrevNode( &rhs ) )
-    {
+    if (HasPrevNode(&rhs)) {
 #ifdef DO_EXTRA_LOKI_TESTS
-        assert( HasNextNode( &rhs ) );
+        assert(HasNextNode(&rhs));
 #endif
         return true;
     }
 
-    if ( prhs == prhs->m_next )
-    {
+    if (prhs == prhs->m_next) {
         /// rhs is in a cycle with 1 node.
-        assert( prhs->m_prev == prhs );
+        assert(prhs->m_prev == prhs);
         prhs->m_prev = m_prev;
         prhs->m_next = this;
         m_prev->m_next = prhs;
         m_prev = prhs;
-    }
-    else if ( this == m_next )
-    {
+    } else if (this == m_next) {
         /// this is in a cycle with 1 node.
-        assert( m_prev == this );
+        assert(m_prev == this);
         m_prev = prhs->m_prev;
         m_next = prhs;
         prhs->m_prev->m_next = this;
         prhs->m_prev = this;
-    }
-    else
-    {
+    } else {
         m_next->m_prev = prhs->m_prev;
         prhs->m_prev->m_next = m_prev;
         m_next = prhs;
         prhs->m_prev = this;
     }
 
-
 #ifdef DO_EXTRA_LOKI_TESTS
-    assert( IsValid() );
+    assert(IsValid());
 #endif
 
     return true;
@@ -752,19 +629,15 @@ bool TwoRefLinks::Merge( TwoRefLinks & rhs )
 
 // ----------------------------------------------------------------------------
 
-unsigned int TwoRefLinks::GetStrongPointerCount( void ) const
-{
-    assert( IsValid() );
+unsigned int TwoRefLinks::GetStrongPointerCount(void) const {
+    assert(IsValid());
 
-    unsigned int strongCount = ( m_strong ) ? 1 : 0;
-    const TwoRefLinks * next = m_next;
-    if ( ( this == next ) || ( NULL == next ) )
-        return strongCount;
+    unsigned int strongCount = (m_strong) ? 1 : 0;
+    const TwoRefLinks* next = m_next;
+    if ((this == next) || (NULL == next)) return strongCount;
 
-    while ( next != this )
-    {
-        if ( next->m_strong )
-        {
+    while (next != this) {
+        if (next->m_strong) {
             ++strongCount;
         }
         next = next->m_next;
@@ -775,15 +648,12 @@ unsigned int TwoRefLinks::GetStrongPointerCount( void ) const
 
 // ----------------------------------------------------------------------------
 
-const TwoRefLinks * TwoRefLinks::GetNextStrongPointer( void ) const
-{
-    assert( IsValid() );
+const TwoRefLinks* TwoRefLinks::GetNextStrongPointer(void) const {
+    assert(IsValid());
 
-    for ( const TwoRefLinks * next = m_next;
-        ( next != this ); next = next->m_next )
-    {
-        if ( next->m_strong )
-        {
+    for (const TwoRefLinks* next = m_next; (next != this);
+         next = next->m_next) {
+        if (next->m_strong) {
             return next;
         }
     }
@@ -793,173 +663,150 @@ const TwoRefLinks * TwoRefLinks::GetNextStrongPointer( void ) const
 
 // ----------------------------------------------------------------------------
 
-bool TwoRefLinks::IsValid( void ) const
-{
-    assert( NULL != this );
+bool TwoRefLinks::IsValid(void) const {
+    assert(NULL != this);
 
-    const bool isThisNext = ( m_next == this );
-    const bool isThisPrev = ( m_prev == this );
-    assert( isThisNext == isThisPrev );
+    const bool isThisNext = (m_next == this);
+    const bool isThisPrev = (m_prev == this);
+    assert(isThisNext == isThisPrev);
     (void)isThisNext;
     (void)isThisPrev;
 
-    const bool isNextNull = ( m_next == NULL );
-    const bool isPrevNull = ( m_prev == NULL );
-    assert( isNextNull == isPrevNull );
+    const bool isNextNull = (m_next == NULL);
+    const bool isPrevNull = (m_prev == NULL);
+    assert(isNextNull == isPrevNull);
     (void)isNextNull;
     (void)isPrevNull;
 
-    if ( NULL != m_prev )
-    {
-        assert( NULL != m_next );
-        assert( this == m_next->m_prev );
-        assert( this == m_prev->m_next );
-        assert( m_prev->HasPrevNode( this ) );
+    if (NULL != m_prev) {
+        assert(NULL != m_next);
+        assert(this == m_next->m_prev);
+        assert(this == m_prev->m_next);
+        assert(m_prev->HasPrevNode(this));
     }
-    if ( NULL != m_next )
-    {
-        assert( NULL != m_prev );
-        assert( this == m_next->m_prev );
-        assert( this == m_prev->m_next );
-        assert( m_next->HasNextNode( this ) );
+    if (NULL != m_next) {
+        assert(NULL != m_prev);
+        assert(this == m_next->m_prev);
+        assert(this == m_prev->m_next);
+        assert(m_next->HasNextNode(this));
     }
-    const unsigned int prevCycleCount = CountPrevCycle( this );
-    const unsigned int nextCycleCount = CountNextCycle( this );
-    assert( prevCycleCount == nextCycleCount );
+    const unsigned int prevCycleCount = CountPrevCycle(this);
+    const unsigned int nextCycleCount = CountNextCycle(this);
+    assert(prevCycleCount == nextCycleCount);
     (void)prevCycleCount;
     (void)nextCycleCount;
 
-    assert( AllNodesHaveSamePointer() );
+    assert(AllNodesHaveSamePointer());
 
     return true;
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefLinks::SingleOwnerRefLinks( bool strong )
-    : TwoRefLinks( strong )
-{
-    assert( NULL != this );
+SingleOwnerRefLinks::SingleOwnerRefLinks(bool strong) : TwoRefLinks(strong) {
+    assert(NULL != this);
     const unsigned int strongCount = GetStrongPointerCount();
-    if ( 1 < strongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < strongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefLinks::SingleOwnerRefLinks( const void * p, bool strong )
-    : TwoRefLinks( p, strong )
-{
-    assert( NULL != this );
+SingleOwnerRefLinks::SingleOwnerRefLinks(const void* p, bool strong)
+    : TwoRefLinks(p, strong) {
+    assert(NULL != this);
     const unsigned int strongCount = GetStrongPointerCount();
-    if ( 1 < strongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < strongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefLinks::SingleOwnerRefLinks( const SingleOwnerRefLinks & rhs, bool strong )
-    : TwoRefLinks( rhs, strong )
-{
-    assert( NULL != this );
+SingleOwnerRefLinks::SingleOwnerRefLinks(const SingleOwnerRefLinks& rhs,
+                                         bool strong)
+    : TwoRefLinks(rhs, strong) {
+    assert(NULL != this);
     const unsigned int strongCount = rhs.GetStrongPointerCount();
-    if ( 1 < strongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < strongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefLinks::SingleOwnerRefLinks( const SingleOwnerRefLinks & rhs,
-    bool isNull, bool strong )
-    : TwoRefLinks( rhs, isNull, strong )
-{
-    assert( NULL != this );
+SingleOwnerRefLinks::SingleOwnerRefLinks(const SingleOwnerRefLinks& rhs,
+                                         bool isNull, bool strong)
+    : TwoRefLinks(rhs, isNull, strong) {
+    assert(NULL != this);
     const unsigned int strongCount = GetStrongPointerCount();
-    if ( 1 < strongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < strongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 }
 
 // ----------------------------------------------------------------------------
 
-SingleOwnerRefLinks::~SingleOwnerRefLinks( void )
-{
-    assert( NULL != this );
+SingleOwnerRefLinks::~SingleOwnerRefLinks(void) {
+    assert(NULL != this);
     const unsigned int strongCount = GetStrongPointerCount();
     // Use assert instead of throw inside a destructor.
-    assert( strongCount < 2 );
+    assert(strongCount < 2);
     (void)strongCount;
 }
 
 // ----------------------------------------------------------------------------
 
-void SingleOwnerRefLinks::Swap( SingleOwnerRefLinks & rhs )
-{
-    assert( NULL != this );
-    if ( GetPointer() == rhs.GetPointer() )
-        return;
+void SingleOwnerRefLinks::Swap(SingleOwnerRefLinks& rhs) {
+    assert(NULL != this);
+    if (GetPointer() == rhs.GetPointer()) return;
 
     const unsigned int lhsStrongCount = GetStrongPointerCount();
-    if ( 1 < lhsStrongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < lhsStrongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
     const unsigned int rhsStrongCount = rhs.GetStrongPointerCount();
-    if ( 1 < rhsStrongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < rhsStrongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 
-    TwoRefLinks::Swap( rhs );
+    TwoRefLinks::Swap(rhs);
 }
 
 // ----------------------------------------------------------------------------
 
-bool SingleOwnerRefLinks::Merge( SingleOwnerRefLinks & rhs )
-{
-    assert( NULL != this );
+bool SingleOwnerRefLinks::Merge(SingleOwnerRefLinks& rhs) {
+    assert(NULL != this);
 
     const unsigned int lhsStrongCount = GetStrongPointerCount();
-    if ( 1 < lhsStrongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < lhsStrongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
     const unsigned int rhsStrongCount = rhs.GetStrongPointerCount();
-    if ( 1 < rhsStrongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < rhsStrongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
-    if ( 1 < lhsStrongCount + rhsStrongCount )
-    {
-        throw ::std::logic_error( StrongPtr_Single_Owner_Exception_Message );
+    if (1 < lhsStrongCount + rhsStrongCount) {
+        throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 
-    const bool success = TwoRefLinks::Merge( rhs );
+    const bool success = TwoRefLinks::Merge(rhs);
     return success;
 }
 
 // ----------------------------------------------------------------------------
 
-bool SingleOwnerRefLinks::Release( bool strong )
-{
-    assert( NULL != this );
+bool SingleOwnerRefLinks::Release(bool strong) {
+    assert(NULL != this);
 
-    if ( strong )
-    {
-        const TwoRefLinks * pStrong = GetNextStrongPointer();
-        if ( this != pStrong )
-        {
+    if (strong) {
+        const TwoRefLinks* pStrong = GetNextStrongPointer();
+        if (this != pStrong) {
             // There is another strong pointer in this linked pointer cycle,
             // so just return false to prevent this strong pointer from
             // deleting the same resource multiple times.
-            TwoRefLinks::Release( strong );
+            TwoRefLinks::Release(strong);
             return false;
         }
     }
@@ -967,13 +814,13 @@ bool SingleOwnerRefLinks::Release( bool strong )
     const unsigned int strongCount = GetStrongPointerCount();
     // Use assert instead of throw because Release function only gets called
     // from StrongPtr destructor, and destructors must not throw exceptions.
-    assert( strongCount < 2 );
+    assert(strongCount < 2);
     (void)strongCount;
 
-    const bool doZap = TwoRefLinks::Release( strong );
+    const bool doZap = TwoRefLinks::Release(strong);
     return doZap;
 }
 
 // ----------------------------------------------------------------------------
 
-} // end namespace Loki
+}  // end namespace Loki

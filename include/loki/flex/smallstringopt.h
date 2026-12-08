@@ -15,7 +15,6 @@
 
 // $Id$
 
-
 ////////////////////////////////////////////////////////////////////////////////
 // class template SmallStringOpt
 // Builds the small string optimization over any other storage
@@ -66,25 +65,32 @@ class StoragePolicy
 ////////////////////////////////////////////////////////////////////////////////
 */
 
-#include <memory>
 #include <algorithm>
-#include <functional>
 #include <cassert>
+#include <functional>
 #include <limits>
+#include <memory>
 #include <stdexcept>
+
 #include "flex_string_details.h"
 
-namespace SmallStringOptImpl
-{
-  // The threshold for SmallStringOpt cannot be greater than 126.  See Loki bug #2666059 for more details:
-  // https://sourceforge.net/tracker2/?func=detail&aid=2666059&group_id=29557&atid=396644
-  template<int Expression> struct BufferSizeCannotBeGreaterThan126;
-  template<> struct BufferSizeCannotBeGreaterThan126<true> { };
+namespace SmallStringOptImpl {
+// The threshold for SmallStringOpt cannot be greater than 126.  See Loki bug
+// #2666059 for more details:
+// https://sourceforge.net/tracker2/?func=detail&aid=2666059&group_id=29557&atid=396644
+template <int Expression>
+struct BufferSizeCannotBeGreaterThan126;
+template <>
+struct BufferSizeCannotBeGreaterThan126<true> {};
 
-#define LOKI_FLEX_STRING_BUFFERSIZECANNOTBEGREATERTHAN126(expression) \
-  { SmallStringOptImpl::BufferSizeCannotBeGreaterThan126<((expression) != 0)> \
-    bufferSizeCannotBeGreaterThan126; (void)bufferSizeCannotBeGreaterThan126; }
-}
+#define LOKI_FLEX_STRING_BUFFERSIZECANNOTBEGREATERTHAN126(expression)         \
+    {                                                                         \
+        SmallStringOptImpl::BufferSizeCannotBeGreaterThan126<((expression) != \
+                                                              0)>             \
+            bufferSizeCannotBeGreaterThan126;                                 \
+        (void)bufferSizeCannotBeGreaterThan126;                               \
+    }
+}  // namespace SmallStringOptImpl
 
 ////////////////////////////////////////////////////////////////////////////////
 // class template SmallStringOpt
@@ -92,10 +98,9 @@ namespace SmallStringOptImpl
 ////////////////////////////////////////////////////////////////////////////////
 
 template <class Storage, unsigned int threshold,
-    typename Align = typename Storage::value_type*>
-class SmallStringOpt
-{
-public:
+          typename Align = typename Storage::value_type*>
+class SmallStringOpt {
+   public:
     typedef typename Storage::value_type value_type;
     typedef value_type* iterator;
     typedef const value_type* const_iterator;
@@ -103,207 +108,171 @@ public:
     typedef typename allocator_type::size_type size_type;
     typedef typename Storage::reference reference;
 
-private:
-    enum { temp1 = threshold * sizeof(value_type) > sizeof(Storage)
-        ? threshold  * sizeof(value_type)
-        : sizeof(Storage) };
+   private:
+    enum {
+        temp1 = threshold * sizeof(value_type) > sizeof(Storage)
+                    ? threshold * sizeof(value_type)
+                    : sizeof(Storage)
+    };
 
     enum { temp2 = temp1 > sizeof(Align) ? temp1 : sizeof(Align) };
 
-public:
-    enum { maxSmallString =
-        (temp2 + sizeof(value_type) - 1) / sizeof(value_type) };
+   public:
+    enum {
+        maxSmallString = (temp2 + sizeof(value_type) - 1) / sizeof(value_type)
+    };
 
-private:
+   private:
     enum { magic = maxSmallString + 1 };
 
-    union
-    {
+    union {
         mutable value_type buf_[maxSmallString + 1];
         Align align_;
     };
 
-    Storage& GetStorage()
-    {
+    Storage& GetStorage() {
         assert(buf_[maxSmallString] == magic);
         Storage* p = reinterpret_cast<Storage*>(&buf_[0]);
         return *p;
     }
 
-    const Storage& GetStorage() const
-    {
+    const Storage& GetStorage() const {
         assert(buf_[maxSmallString] == magic);
-        const Storage *p = reinterpret_cast<const Storage*>(&buf_[0]);
+        const Storage* p = reinterpret_cast<const Storage*>(&buf_[0]);
         return *p;
     }
 
-    bool Small() const
-    {
-        return buf_[maxSmallString] != magic;
-    }
+    bool Small() const { return buf_[maxSmallString] != magic; }
 
-public:
-  SmallStringOpt(const SmallStringOpt& s)
-    {
+   public:
+    SmallStringOpt(const SmallStringOpt& s) {
         LOKI_FLEX_STRING_BUFFERSIZECANNOTBEGREATERTHAN126(maxSmallString <= 126)
 
-        if (s.Small())
-        {
-            flex_string_details::pod_copy(
-                s.buf_,
-                s.buf_ + s.size(),
-                buf_);
-        }
-        else
-        {
-            new(buf_) Storage(s.GetStorage());
+        if (s.Small()) {
+            flex_string_details::pod_copy(s.buf_, s.buf_ + s.size(), buf_);
+        } else {
+            new (buf_) Storage(s.GetStorage());
         }
         buf_[maxSmallString] = s.buf_[maxSmallString];
     }
 
-    SmallStringOpt(const allocator_type&)
-    {
+    SmallStringOpt(const allocator_type&) {
         buf_[maxSmallString] = maxSmallString;
     }
 
-    SmallStringOpt(const value_type* s, size_type len, const allocator_type& a)
-    {
-        if (len <= maxSmallString)
-        {
+    SmallStringOpt(const value_type* s, size_type len,
+                   const allocator_type& a) {
+        if (len <= maxSmallString) {
             flex_string_details::pod_copy(s, s + len, buf_);
             buf_[maxSmallString] = value_type(maxSmallString - len);
-        }
-        else
-        {
-            new(buf_) Storage(s, len, a);
+        } else {
+            new (buf_) Storage(s, len, a);
             buf_[maxSmallString] = magic;
         }
     }
 
-    SmallStringOpt(size_type len, value_type c, const allocator_type& a)
-    {
-        if (len <= maxSmallString)
-        {
+    SmallStringOpt(size_type len, value_type c, const allocator_type& a) {
+        if (len <= maxSmallString) {
             flex_string_details::pod_fill(buf_, buf_ + len, c);
             buf_[maxSmallString] = value_type(maxSmallString - len);
-        }
-        else
-        {
-            new(buf_) Storage(len, c, a);
+        } else {
+            new (buf_) Storage(len, c, a);
             buf_[maxSmallString] = magic;
         }
     }
 
     // Fix suggested by Andrew Barnert on 07/03/2007
-    SmallStringOpt& operator=(const SmallStringOpt& rhs)
-    {
-      if (&rhs == this) return *this;
-      const size_t rhss = rhs.size();
-      // Will we use this' allocated buffer?
-      if (rhss > maxSmallString && capacity() > rhss) {
-        const size_t s = size();
-        if (s >= rhss) {
-          // shrink
-          resize(rhss, 0);
-          std::copy(rhs.begin(), rhs.end(), begin());
+    SmallStringOpt& operator=(const SmallStringOpt& rhs) {
+        if (&rhs == this) return *this;
+        const size_t rhss = rhs.size();
+        // Will we use this' allocated buffer?
+        if (rhss > maxSmallString && capacity() > rhss) {
+            const size_t s = size();
+            if (s >= rhss) {
+                // shrink
+                resize(rhss, 0);
+                std::copy(rhs.begin(), rhs.end(), begin());
+            } else {
+                // grow
+                std::copy(rhs.begin(), rhs.begin() + s, begin());
+                append(rhs.begin() + s, rhs.end());
+            }
         } else {
-          // grow
-          std::copy(rhs.begin(), rhs.begin() + s, begin());
-          append(rhs.begin() + s, rhs.end());
+            // this' buffer is useless
+            if (rhs.Small()) {
+                // Just destroy and copy over (ugly but efficient)
+                // Works because construction of a small string can't fail
+                if (!Small()) this->~SmallStringOpt();
+                new (this) SmallStringOpt(rhs);
+            } else {
+                SmallStringOpt copy(rhs);
+                copy.swap(*this);
+            }
         }
-      } else {
-        // this' buffer is useless
-        if (rhs.Small()) {
-          // Just destroy and copy over (ugly but efficient)
-          // Works because construction of a small string can't fail
-          if (!Small()) this->~SmallStringOpt();
-          new(this) SmallStringOpt(rhs);
-        } else {
-          SmallStringOpt copy(rhs);
-          copy.swap(*this);
-        }
-      }
-      return *this;
+        return *this;
     }
 
-    ~SmallStringOpt()
-    {
+    ~SmallStringOpt() {
         if (!Small()) GetStorage().~Storage();
     }
 
-    iterator begin()
-    {
+    iterator begin() {
         if (Small()) return buf_;
         return &*GetStorage().begin();
     }
 
-    const_iterator begin() const
-    {
+    const_iterator begin() const {
         if (Small()) return buf_;
         return &*GetStorage().begin();
     }
 
-    iterator end()
-    {
+    iterator end() {
         if (Small()) return buf_ + maxSmallString - buf_[maxSmallString];
         return &*GetStorage().end();
     }
 
-    const_iterator end() const
-    {
+    const_iterator end() const {
         if (Small()) return buf_ + maxSmallString - buf_[maxSmallString];
         return &*GetStorage().end();
     }
 
-    size_type size() const
-    {
+    size_type size() const {
         assert(!Small() || maxSmallString >= buf_[maxSmallString]);
-        return Small()
-            ? maxSmallString - buf_[maxSmallString]
-            : GetStorage().size();
+        return Small() ? maxSmallString - buf_[maxSmallString]
+                       : GetStorage().size();
     }
 
-    size_type max_size() const
-    { return get_allocator().max_size(); }
+    size_type max_size() const { return get_allocator().max_size(); }
 
-    size_type capacity() const
-    { return Small() ? maxSmallString : GetStorage().capacity(); }
+    size_type capacity() const {
+        return Small() ? maxSmallString : GetStorage().capacity();
+    }
 
-    void reserve(size_type res_arg)
-    {
-        if (Small())
-        {
+    void reserve(size_type res_arg) {
+        if (Small()) {
             if (res_arg <= maxSmallString) return;
             SmallStringOpt temp(*this);
             this->~SmallStringOpt();
-            new(buf_) Storage(temp.data(), temp.size(),
-                temp.get_allocator());
+            new (buf_) Storage(temp.data(), temp.size(), temp.get_allocator());
             buf_[maxSmallString] = magic;
             GetStorage().reserve(res_arg);
-        }
-        else
-        {
+        } else {
             GetStorage().reserve(res_arg);
         }
         assert(capacity() >= res_arg);
     }
 
     template <class FwdIterator>
-    void append(FwdIterator b, FwdIterator e)
-    {
-        if (!Small())
-        {
+    void append(FwdIterator b, FwdIterator e) {
+        if (!Small()) {
             GetStorage().append(b, e);
-        }
-        else
-        {
+        } else {
             // append to a small string
-            const size_type
-                sz = std::distance(b, e),
-                neededCapacity = maxSmallString - buf_[maxSmallString] + sz;
+            const size_type sz = std::distance(b, e),
+                            neededCapacity =
+                                maxSmallString - buf_[maxSmallString] + sz;
 
-            if (maxSmallString < neededCapacity)
-            {
+            if (maxSmallString < neededCapacity) {
                 // need to change storage strategy
                 allocator_type alloc;
                 Storage temp(alloc);
@@ -311,130 +280,105 @@ public:
                 temp.append(buf_, buf_ + maxSmallString - buf_[maxSmallString]);
                 temp.append(b, e);
                 buf_[maxSmallString] = magic;
-                new(buf_) Storage(temp.get_allocator());
+                new (buf_) Storage(temp.get_allocator());
                 GetStorage().swap(temp);
-            }
-            else
-            {
+            } else {
                 std::copy(b, e, buf_ + maxSmallString - buf_[maxSmallString]);
                 buf_[maxSmallString] -= value_type(sz);
             }
         }
     }
 
-    void resize(size_type n, value_type c)
-    {
-        if (Small())
-        {
-            if (n > maxSmallString)
-            {
+    void resize(size_type n, value_type c) {
+        if (Small()) {
+            if (n > maxSmallString) {
                 // Small string resized to big string
-                SmallStringOpt temp(*this); // can't throw
+                SmallStringOpt temp(*this);  // can't throw
                 // 11-17-2001: correct exception safety bug
                 Storage newString(temp.data(), temp.size(),
-                    temp.get_allocator());
+                                  temp.get_allocator());
                 newString.resize(n, c);
                 // We make the reasonable assumption that an empty Storage
                 //     constructor won't throw
                 this->~SmallStringOpt();
-                new(&buf_[0]) Storage(temp.get_allocator());
+                new (&buf_[0]) Storage(temp.get_allocator());
                 buf_[maxSmallString] = value_type(magic);
                 GetStorage().swap(newString);
-            }
-            else
-            {
+            } else {
                 // Small string resized to small string
                 // 11-17-2001: bug fix: terminating zero not copied
                 size_type toFill = n > size() ? n - size() : 0;
                 flex_string_details::pod_fill(end(), end() + toFill, c);
                 buf_[maxSmallString] = value_type(maxSmallString - n);
             }
-        }
-        else
-        {
-            if (n > maxSmallString)
-            {
+        } else {
+            if (n > maxSmallString) {
                 // Big string resized to big string
                 GetStorage().resize(n, c);
-            }
-            else
-            {
+            } else {
                 // Big string resized to small string
                 // 11-17=2001: bug fix in the assertion below
                 assert(capacity() > n);
                 // The following two commented-out lines were fixed by
                 // Jean-Francois Bastien, 07/26/2007
-                //SmallStringOpt newObj(data(), n, get_allocator());
+                // SmallStringOpt newObj(data(), n, get_allocator());
                 // newObj.swap(*this);
                 if (n <= size()) {
-                  SmallStringOpt newObj(data(), n, get_allocator());
-                  newObj.swap(*this);
+                    SmallStringOpt newObj(data(), n, get_allocator());
+                    newObj.swap(*this);
                 } else {
-                  SmallStringOpt newObj(data(), size(), get_allocator());
-                  newObj.resize(n, c); // invoke this function recursively
-                  newObj.swap(*this);
+                    SmallStringOpt newObj(data(), size(), get_allocator());
+                    newObj.resize(n, c);  // invoke this function recursively
+                    newObj.swap(*this);
                 }
             }
         }
     }
 
-    void swap(SmallStringOpt& rhs)
-    {
-        if (Small())
-        {
-            if (rhs.Small())
-            {
+    void swap(SmallStringOpt& rhs) {
+        if (Small()) {
+            if (rhs.Small()) {
                 // Small swapped with small
-                std::swap_ranges(buf_, buf_ + maxSmallString + 1,
-                    rhs.buf_);
-            }
-            else
-            {
+                std::swap_ranges(buf_, buf_ + maxSmallString + 1, rhs.buf_);
+            } else {
                 // Small swapped with big
                 // Make a copy of myself - can't throw
                 SmallStringOpt temp(*this);
                 // Nuke myself
                 this->~SmallStringOpt();
                 // Make an empty storage for myself (likely won't throw)
-                new(buf_) Storage(0, value_type(), rhs.get_allocator());
+                new (buf_) Storage(0, value_type(), rhs.get_allocator());
                 buf_[maxSmallString] = magic;
                 // Recurse to this same function
                 swap(rhs);
                 // Nuke rhs
                 rhs.~SmallStringOpt();
                 // Build the new small string into rhs
-                new(&rhs) SmallStringOpt(temp);
+                new (&rhs) SmallStringOpt(temp);
             }
-        }
-        else
-        {
-            if (rhs.Small())
-            {
+        } else {
+            if (rhs.Small()) {
                 // Big swapped with small
                 // Already implemented, recurse with reversed args
                 rhs.swap(*this);
-            }
-            else
-            {
+            } else {
                 // Big swapped with big
                 GetStorage().swap(rhs.GetStorage());
             }
         }
     }
 
-    const value_type* c_str() const
-    {
+    const value_type* c_str() const {
         if (!Small()) return GetStorage().c_str();
         buf_[maxSmallString - buf_[maxSmallString]] = value_type();
         return buf_;
     }
 
-    const value_type* data() const
-    { return Small() ? buf_ : GetStorage().data(); }
+    const value_type* data() const {
+        return Small() ? buf_ : GetStorage().data();
+    }
 
-    allocator_type get_allocator() const
-    { return allocator_type(); }
+    allocator_type get_allocator() const { return allocator_type(); }
 };
 
-
-#endif // SMALL_STRING_OPT_INC_
+#endif  // SMALL_STRING_OPT_INC_

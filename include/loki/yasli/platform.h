@@ -3,7 +3,6 @@
 
 // $Id$
 
-
 // Most conservative
 
 #define YASLI_HAS_EFFICIENT_MSIZE 0
@@ -12,9 +11,4 @@
 
 #include <malloc.h>
 
-
-
-
-
-
-#endif // YASLI_PLATFORM_H_
+#endif  // YASLI_PLATFORM_H_

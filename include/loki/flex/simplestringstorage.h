@@ -15,7 +15,6 @@
 
 // $Id$
 
-
 /* This is the template for a storage policy
 ////////////////////////////////////////////////////////////////////////////////
 template <typename E, class A = @>
@@ -59,13 +58,12 @@ class StoragePolicy
 ////////////////////////////////////////////////////////////////////////////////
 */
 
-#include <memory>
 #include <algorithm>
-#include <functional>
 #include <cassert>
+#include <functional>
 #include <limits>
+#include <memory>
 #include <stdexcept>
-
 
 ////////////////////////////////////////////////////////////////////////////////
 // class template SimpleStringStorage
@@ -73,12 +71,10 @@ class StoragePolicy
 ////////////////////////////////////////////////////////////////////////////////
 
 template <typename E, class A = std::allocator<E> >
-class SimpleStringStorage
-{
+class SimpleStringStorage {
     // The "public" below exists for compilers without template typedefs
-public:
-    struct Data
-    {
+   public:
+    struct Data {
         Data() : pEnd_(buffer_), pEndOfMem_(buffer_) { buffer_[0] = E(0); }
 
         E* pEnd_;
@@ -89,73 +85,60 @@ public:
 
     typedef typename A::size_type size_type;
 
-private:
+   private:
     Data* pData_;
 
-    void Init(size_type size, size_type capacity)
-    {
+    void Init(size_type size, size_type capacity) {
         assert(size <= capacity);
-        if (capacity == 0)
-        {
+        if (capacity == 0) {
             pData_ = const_cast<Data*>(&emptyString_);
-        }
-        else
-        {
+        } else {
             // 11-17-2000: comment added:
             //     No need to allocate (capacity + 1) to
             //     accommodate the terminating 0, because Data already
             //     has one one character in there
-            pData_ = static_cast<Data*>(
-                malloc(sizeof(Data) + capacity * sizeof(E)));
+            pData_ =
+                static_cast<Data*>(malloc(sizeof(Data) + capacity * sizeof(E)));
             if (!pData_) throw std::bad_alloc();
             pData_->pEnd_ = pData_->buffer_ + size;
             pData_->pEndOfMem_ = pData_->buffer_ + capacity;
         }
     }
 
-private:
+   private:
     // Warning - this doesn't initialize pData_. Used in reserve()
-    SimpleStringStorage()
-    { }
+    SimpleStringStorage() {}
 
-public:
+   public:
     typedef E value_type;
     typedef E* iterator;
     typedef const E* const_iterator;
     typedef A allocator_type;
     typedef typename A::reference reference;
 
-
-    SimpleStringStorage(const SimpleStringStorage& rhs)
-    {
+    SimpleStringStorage(const SimpleStringStorage& rhs) {
         const size_type sz = rhs.size();
         Init(sz, sz);
         if (sz) flex_string_details::pod_copy(rhs.begin(), rhs.end(), begin());
     }
 
     SimpleStringStorage(const SimpleStringStorage& s,
-        flex_string_details::Shallow)
-        : pData_(s.pData_)
-    {
-    }
+                        flex_string_details::Shallow)
+        : pData_(s.pData_) {}
 
-    SimpleStringStorage(const A&)
-    { pData_ = const_cast<Data*>(&emptyString_); }
+    SimpleStringStorage(const A&) { pData_ = const_cast<Data*>(&emptyString_); }
 
-    SimpleStringStorage(const E* s, size_type len, const A&)
-    {
+    SimpleStringStorage(const E* s, size_type len, const A&) {
         Init(len, len);
         flex_string_details::pod_copy(s, s + len, begin());
     }
 
-    SimpleStringStorage(size_type len, E c, const A&)
-    {
+    SimpleStringStorage(size_type len, E c, const A&) {
         Init(len, len);
         flex_string_details::pod_fill(begin(), end(), c);
     }
 
-    SimpleStringStorage& operator=(const SimpleStringStorage& rhs)
-    {
+    SimpleStringStorage& operator=(const SimpleStringStorage& rhs) {
         const size_type sz = rhs.size();
         reserve(sz);
         flex_string_details::pod_copy(&*rhs.begin(), &*rhs.end(), begin());
@@ -163,55 +146,42 @@ public:
         return *this;
     }
 
-    ~SimpleStringStorage()
-    {
+    ~SimpleStringStorage() {
         assert(begin() <= end());
         if (pData_ != &emptyString_) free(pData_);
     }
 
-    iterator begin()
-    { return pData_->buffer_; }
+    iterator begin() { return pData_->buffer_; }
 
-    const_iterator begin() const
-    { return pData_->buffer_; }
+    const_iterator begin() const { return pData_->buffer_; }
 
-    iterator end()
-    { return pData_->pEnd_; }
+    iterator end() { return pData_->pEnd_; }
 
-    const_iterator end() const
-    { return pData_->pEnd_; }
+    const_iterator end() const { return pData_->pEnd_; }
 
-    size_type size() const
-    { return pData_->pEnd_ - pData_->buffer_; }
+    size_type size() const { return pData_->pEnd_ - pData_->buffer_; }
 
-    size_type max_size() const
-    { return size_t(-1) / sizeof(E) - sizeof(Data) - 1; }
+    size_type max_size() const {
+        return size_t(-1) / sizeof(E) - sizeof(Data) - 1;
+    }
 
-    size_type capacity() const
-    { return pData_->pEndOfMem_ - pData_->buffer_; }
+    size_type capacity() const { return pData_->pEndOfMem_ - pData_->buffer_; }
 
-    void reserve(size_type res_arg)
-    {
-        if (res_arg <= capacity())
-        {
+    void reserve(size_type res_arg) {
+        if (res_arg <= capacity()) {
             // @@@ insert shrinkage here if you wish
             return;
         }
 
-        if (pData_ == &emptyString_)
-        {
+        if (pData_ == &emptyString_) {
             Init(0, res_arg);
-        }
-        else
-        {
+        } else {
             const size_type sz = size();
 
-            void* p = realloc(pData_,
-                sizeof(Data) + res_arg * sizeof(E));
+            void* p = realloc(pData_, sizeof(Data) + res_arg * sizeof(E));
             if (!p) throw std::bad_alloc();
 
-            if (p != pData_)
-            {
+            if (p != pData_) {
                 pData_ = static_cast<Data*>(p);
                 pData_->pEnd_ = pData_->buffer_ + sz;
             }
@@ -220,31 +190,24 @@ public:
     }
 
     template <class InputIterator>
-    void append(InputIterator b, InputIterator e)
-    {
-        const size_type
-            sz = std::distance(b, e),
-            neededCapacity = size() + sz;
-        if (capacity() < neededCapacity)
-        {
+    void append(InputIterator b, InputIterator e) {
+        const size_type sz = std::distance(b, e), neededCapacity = size() + sz;
+        if (capacity() < neededCapacity) {
             static std::less_equal<const E*> le;
-            (void) le;
-            assert(!(le(begin(), &*b) && le(&*b, end()))); // no aliasing
+            (void)le;
+            assert(!(le(begin(), &*b) && le(&*b, end())));  // no aliasing
             reserve(neededCapacity);
         }
         std::copy(b, e, end());
         pData_->pEnd_ += sz;
     }
 
-    void resize(size_type newSize, E fill)
-    {
+    void resize(size_type newSize, E fill) {
         const int delta = int(newSize - size());
         if (delta == 0) return;
 
-        if (delta > 0)
-        {
-            if (newSize > capacity())
-            {
+        if (delta > 0) {
+            if (newSize > capacity()) {
                 reserve(newSize);
             }
             E* e = &*end();
@@ -253,33 +216,25 @@ public:
         pData_->pEnd_ = pData_->buffer_ + newSize;
     }
 
-    void swap(SimpleStringStorage& rhs)
-    {
-        std::swap(pData_, rhs.pData_);
-    }
+    void swap(SimpleStringStorage& rhs) { std::swap(pData_, rhs.pData_); }
 
-    const E* c_str() const
-    {
+    const E* c_str() const {
         if (pData_ != &emptyString_) *pData_->pEnd_ = E();
         return pData_->buffer_;
     }
 
-    const E* data() const
-    { return pData_->buffer_; }
+    const E* data() const { return pData_->buffer_; }
 
-    A get_allocator() const
-    { return A(); }
+    A get_allocator() const { return A(); }
 };
 
 template <typename E, class A>
 const typename SimpleStringStorage<E, A>::Data
-SimpleStringStorage<E, A>::emptyString_;
+    SimpleStringStorage<E, A>::emptyString_;
 //{
 //    const_cast<E*>(SimpleStringStorage<E, A>::emptyString_.buffer_),
 //    const_cast<E*>(SimpleStringStorage<E, A>::emptyString_.buffer_),
 //    { E() }
 //};
 
-
-
-#endif // SIMPLE_STRING_STORAGE_INC_
+#endif  // SIMPLE_STRING_STORAGE_INC_
