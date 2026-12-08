@@ -424,7 +424,7 @@ class SmallObjectBase {
 
    public:
     /// Throwing single-object new throws bad_alloc when allocation fails.
-    static void* operator new(std::size_t size) throw(std::bad_alloc) {
+    static void* operator new(std::size_t size) {
         typename MyThreadingModel::Lock lock;
         (void)lock;  // get rid of warning
         return MyAllocatorSingleton::Instance().Allocate(size, true);

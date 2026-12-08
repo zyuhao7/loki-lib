@@ -1,2 +1,11 @@
 build/
 compile_commands.json
+
+*.o
+*.lo
+*.a
+*.so
+*.so.*
+lib/
+.static-dep/
+.shared-dep/

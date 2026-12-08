@@ -1602,9 +1602,11 @@ namespace std {
 template <typename T, template <class> class OP, class CP,
           template <class> class KP, template <class> class SP,
           template <class> class CNP>
-struct less<Loki::SmartPtr<T, OP, CP, KP, SP, CNP> >
-    : public binary_function<Loki::SmartPtr<T, OP, CP, KP, SP, CNP>,
-                             Loki::SmartPtr<T, OP, CP, KP, SP, CNP>, bool> {
+struct less<Loki::SmartPtr<T, OP, CP, KP, SP, CNP> > {
+    typedef Loki::SmartPtr<T, OP, CP, KP, SP, CNP> first_argument_type;
+    typedef Loki::SmartPtr<T, OP, CP, KP, SP, CNP> second_argument_type;
+    typedef bool result_type;
+
     bool operator()(const Loki::SmartPtr<T, OP, CP, KP, SP, CNP>& lhs,
                     const Loki::SmartPtr<T, OP, CP, KP, SP, CNP>& rhs) const {
         return less<T*>()(GetImpl(lhs), GetImpl(rhs));

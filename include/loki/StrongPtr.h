@@ -1937,10 +1937,11 @@ namespace std {
 template <typename T, bool S, class OP, class CP, template <class> class KP,
           template <class> class RP, template <class> class DP,
           template <class> class CNP>
-struct less<Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> >
-    : public binary_function<Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>,
-                             Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>,
-                             bool> {
+struct less<Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> > {
+    typedef Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> first_argument_type;
+    typedef Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> second_argument_type;
+    typedef bool result_type;
+
     bool operator()(
         const Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
         const Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) const {

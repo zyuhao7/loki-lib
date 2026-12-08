@@ -151,7 +151,7 @@ void SetLongevity(T* pDynObject, unsigned int longevity, Destroyer d) {
 
     // automatically delete the ConcreteLifetimeTracker object when a exception
     // is thrown
-    std::auto_ptr<LifetimeTracker> p(
+    std::unique_ptr<LifetimeTracker> p(
         new ConcreteLifetimeTracker<T, Destroyer>(pDynObject, longevity, d));
 
     // Find correct position
