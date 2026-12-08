@@ -9,3 +9,19 @@ compile_commands.json
 lib/
 .static-dep/
 .shared-dep/
+
+# test binaries
+test/*/main
+test/*/main2
+test/*/FunctionTest
+test/*/Factory
+test/*/CachedFactoryTest
+test/*/DeletableSingleton
+test/*/SmallObjBench
+test/*/SmallObjSingleton
+test/*/DefaultAlloc
+test/*/client
+test/*/Test
+test/*/SafeBitTest
+test/*/Dependencies
+test/*/Phoenix

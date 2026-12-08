@@ -32,6 +32,7 @@
 #include <functional>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -107,15 +108,17 @@ class AssocVector : private std::vector<std::pair<K, V>, A>,
     typedef typename Base::reverse_iterator reverse_iterator;
     typedef typename Base::const_reverse_iterator const_reverse_iterator;
 
-    class value_compare
-        : public std::binary_function<value_type, value_type, bool>,
-          private key_compare {
+    class value_compare : private key_compare {
         friend class AssocVector;
 
        protected:
         value_compare(key_compare pred) : key_compare(pred) {}
 
        public:
+        typedef value_type first_argument_type;
+        typedef value_type second_argument_type;
+        typedef bool result_type;
+
         bool operator()(const value_type& lhs, const value_type& rhs) const {
             return key_compare::operator()(lhs.first, rhs.first);
         }
@@ -132,13 +135,16 @@ class AssocVector : private std::vector<std::pair<K, V>, A>,
                 const key_compare& comp = key_compare(), const A& alloc = A())
         : Base(alloc), MyCompare(comp) {
         typedef ::std::vector< ::std::pair<K, V>, A> BaseType;
-        typedef ::std::map<K, V, C, A> TempMap;
+        typedef typename ::std::allocator_traits<A>::template rebind_alloc<
+            ::std::pair<const K, V> >
+            TempAllocType;
+        typedef ::std::map<K, V, C, TempAllocType> TempMap;
         typedef ::std::back_insert_iterator<Base> MyInserter;
         MyCompare& me = *this;
         const A tempAlloc;
         // Make a temporary map similar to this type to prevent any duplicate
         // elements.
-        TempMap temp(first, last, me, tempAlloc);
+        TempMap temp(first, last, me, TempAllocType(tempAlloc));
         Base::reserve(temp.size());
         BaseType& target = static_cast<BaseType&>(*this);
         MyInserter myInserter = ::std::back_inserter(target);
