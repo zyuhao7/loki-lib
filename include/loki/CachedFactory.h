@@ -37,9 +37,8 @@
 
 #include <algorithm>
 #include <cassert>
-#include <functional>
+#include <chrono>
 #include <iostream>
-#include <iterator>
 #include <map>
 #include <vector>
 
@@ -151,35 +150,44 @@ class AlwaysCreate {
  * Use the setRate method to set the rate parameters.
  * default is 10 objects in a second.
  */
-// !! CAUTION !!
-// The std::clock() function is not quite precise
-// under linux this policy might not work.
-// TODO : get a better implementation (platform dependant)
+// Uses a monotonic wall clock (std::chrono::steady_clock) so that elapsed
+// wall time is measured even while the process sleeps.
 class RateLimitedCreation {
    private:
-    typedef std::vector<clock_t> Vector;
+    typedef std::chrono::steady_clock Clock;
+    typedef Clock::time_point TimePoint;
+    typedef std::vector<TimePoint> Vector;
     Vector m_vTimes;
     unsigned maxCreation;
-    clock_t timeValidity;
-    clock_t lastUpdate;
+    std::chrono::milliseconds timeValidity;
+    TimePoint lastUpdate;
+
+    static long long toMillis(TimePoint t) {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(
+                   t.time_since_epoch())
+            .count();
+    }
 
     void cleanVector() {
         using namespace std;
-        clock_t currentTime = clock();
-        D(cout << "currentTime = " << currentTime << endl;)
-        D(cout << "currentTime - lastUpdate = " << currentTime - lastUpdate
-               << endl;)
+        TimePoint currentTime = Clock::now();
+        D(cout << "currentTime = " << toMillis(currentTime) << endl;)
+        D(cout << "currentTime - lastUpdate = "
+               << toMillis(currentTime) - toMillis(lastUpdate) << endl;)
         if (currentTime - lastUpdate > timeValidity) {
             m_vTimes.clear();
-            D(cout << " is less than time validity " << timeValidity;)
+            D(cout << " is less than time validity " << this->timeValidity.count()
+                   << endl;)
             D(cout << " so clearing vector" << endl;)
         } else {
-            D(cout << "Cleaning time less than " << currentTime - timeValidity
+            D(cout << "Cleaning time less than "
+                   << toMillis(currentTime) - this->timeValidity.count()
                    << endl;)
             D(displayVector();)
+            const TimePoint cutoff = currentTime - timeValidity;
             Vector::iterator newEnd =
                 remove_if(m_vTimes.begin(), m_vTimes.end(),
-                          bind2nd(less<clock_t>(), currentTime - timeValidity));
+                          [cutoff](TimePoint t) { return t < cutoff; });
             // this rearrangement might be costly, consider optimization
             // by calling cleanVector in less used onCreate function
             // ... although it may not be correct
@@ -191,14 +199,16 @@ class RateLimitedCreation {
 #ifdef DO_EXTRA_LOKI_TESTS
     void displayVector() {
         std::cout << "Vector : ";
-        copy(m_vTimes.begin(), m_vTimes.end(),
-             std::ostream_iterator<clock_t>(std::cout, " "));
+        for (const TimePoint& t : m_vTimes)
+            std::cout << toMillis(t) << " ";
         std::cout << std::endl;
     }
 #endif
    protected:
     RateLimitedCreation()
-        : maxCreation(10), timeValidity(CLOCKS_PER_SEC), lastUpdate(clock()) {}
+        : maxCreation(10),
+          timeValidity(std::chrono::milliseconds(1000)),
+          lastUpdate(Clock::now()) {}
 
     struct Exception : public std::exception {
         const char* what() const throw() {
@@ -215,7 +225,7 @@ class RateLimitedCreation {
             return true;
     }
 
-    void onCreate() { m_vTimes.push_back(clock()); }
+    void onCreate() { m_vTimes.push_back(Clock::now()); }
 
     void onDestroy() {}
     const char* name() { return "rate limited"; }
@@ -226,11 +236,10 @@ class RateLimitedCreation {
     void setRate(unsigned maxCreation, unsigned byTime) {
         assert(byTime > 0);
         this->maxCreation = maxCreation;
-        this->timeValidity =
-            static_cast<clock_t>(byTime * CLOCKS_PER_SEC / 1000);
+        this->timeValidity = std::chrono::milliseconds(byTime);
         D(std::cout << "Setting no more than " << maxCreation
-                    << " creation within " << this->timeValidity << " ms"
-                    << std::endl;)
+                    << " creation within " << this->timeValidity.count()
+                    << " ms" << std::endl;)
     }
 };
 
@@ -383,7 +392,7 @@ class EvictAging : public EvictionHelper<ST, DT> {
 
     // update the counter
     template <class T>
-    struct updateCounter : public std::unary_function<T, void> {
+    struct updateCounter {
         updateCounter(const DT& key) : key_(key) {}
         void operator()(T x) {
             x.second = (x.first == key_
@@ -459,7 +468,7 @@ class EvictRandom {
     void onDestroy(const DT& key) {
         using namespace std;
         m_vKeys.erase(remove_if(m_vKeys.begin(), m_vKeys.end(),
-                                bind2nd(equal_to<DT>(), key)),
+                                [key](const DT& d) { return d == key; }),
                       m_vKeys.end());
     }
 
@@ -699,13 +708,13 @@ class CachedFactory : protected EncapsulationPolicy<AbstractProduct>,
 
     // delete the object
     template <class T>
-    struct deleteObject : public std::unary_function<T, void> {
+    struct deleteObject {
         void operator()(T x) { delete x; }
     };
 
     // delete the objects in the vector
     template <class T>
-    struct deleteVectorObjects : public std::unary_function<T, void> {
+    struct deleteVectorObjects {
         void operator()(T x) {
             ObjVector& vec(x.second);
             std::for_each(vec.begin(), vec.end(),
@@ -715,7 +724,7 @@ class CachedFactory : protected EncapsulationPolicy<AbstractProduct>,
 
     // delete the keys of the map
     template <class T>
-    struct deleteMapKeys : public std::unary_function<T, void> {
+    struct deleteMapKeys {
         void operator()(T x) { delete x.first; }
     };
 
@@ -733,7 +742,7 @@ class CachedFactory : protected EncapsulationPolicy<AbstractProduct>,
             ObjVector& v((*objVectorItr).second);
             objItr = remove_if(
                 v.begin(), v.end(),
-                std::bind2nd(std::equal_to<AbstractProduct*>(), pProduct));
+                [pProduct](AbstractProduct* p) { return p == pProduct; });
             if (objItr != v.end())  // we found the vector containing pProduct
                                     // and removed it
             {

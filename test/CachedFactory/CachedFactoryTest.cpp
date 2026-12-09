@@ -71,8 +71,13 @@ public:
 class Product : public AbstractProduct
 {
 public:
-    Product(){}
-    Product( int, int ){}
+    Product() : m_first(0), m_second(0) {}
+    Product( int first, int second ) : m_first(first), m_second(second) {}
+    int first() const { return m_first; }
+    int second() const { return m_second; }
+private:
+    int m_first;
+    int m_second;
 };
 
 class CostlyProduct : public AbstractProduct
@@ -140,15 +145,21 @@ bool unitTestCacheOverhead(int loop){
     elapsedCache = getmilliSeconds() - start;
     cout << " " << elapsedCache << " ms";
     cout << " | average overhead per fetch : " <<((static_cast<double>(elapsedCache-elapsedNoCache)) / CLOCKS_PER_SEC * 1000 / loop)  << " ms" << endl;
-    return true;
+    // The same key is fetched every iteration, so exactly one object is
+    // created and every subsequent fetch is a cache hit.
+    const bool cacheOk = CC.getCreated() == 1 && CC.getAllocated() == 1 &&
+                         CC.getMissed() == 1 &&
+                         CC.getHit() == static_cast<unsigned>(loop) - 1;
+    assert(cacheOk);
+    return cacheOk;
 }
 
 void testCacheOverhead(){
     const int loop(1000000);
 	cout << "Starting cache overhead test with " << loop << " loops" << endl;
-    typedef CachedFactory< AbstractProduct, int, NullType, SimplePointer, AmountLimitedCreation, EvictRandom > CRandomEvict;
-    typedef CachedFactory< AbstractProduct, int, NullType, SimplePointer, AmountLimitedCreation, EvictLRU > CLRUEvict;
-    typedef CachedFactory< AbstractProduct, int, NullType, SimplePointer, AmountLimitedCreation, EvictAging > CAgingEvict;
+    typedef CachedFactory< AbstractProduct, int, NullType, SimplePointer, AmountLimitedCreation, EvictRandom, SimpleStatisticPolicy > CRandomEvict;
+    typedef CachedFactory< AbstractProduct, int, NullType, SimplePointer, AmountLimitedCreation, EvictLRU, SimpleStatisticPolicy > CLRUEvict;
+    typedef CachedFactory< AbstractProduct, int, NullType, SimplePointer, AmountLimitedCreation, EvictAging, SimpleStatisticPolicy > CAgingEvict;
     bool test1 = dispResult("Random policy", unitTestCacheOverhead< CRandomEvict >(loop));(void)test1;
     bool test2 = dispResult("LRU policy", unitTestCacheOverhead< CLRUEvict >(loop));(void)test2;
     bool test3 = dispResult("Aging policy", unitTestCacheOverhead< CAgingEvict >(loop));(void)test3;
@@ -168,7 +179,9 @@ void unitTestCachePerformance(int loop){
         CC.ReleaseObject(pProduct);
     }
     elapsedCache = getmilliSeconds() - start;
-    cout << "No cache "<<elapsedNoCache<<" ms | Cache "<<elapsedCache<<" ms | Efficiency " << (double(elapsedNoCache)/elapsedCache)-1 << endl;
+    cout << "No cache "<<elapsedNoCache<<" ms | Cache "<<elapsedCache<<" ms | Efficiency " << (double(elapsedNoCache)/double(elapsedCache))-1 << endl;
+    assert(elapsedNoCache > 0);
+    assert(elapsedCache > 0);
 }
 
 void testCachePerformance()
@@ -190,10 +203,11 @@ milliSec typicalUse( Cache &CC, unsigned objectKind, unsigned maxObjectCount, un
     srand(0); // initialise the pseudo random operator
     milliSec start(0);
     milliSec end(0);
+    bool failed(false);
     try{
         // Registering objects
         for(size_t i=0;i<objectKind;i++)
-            CC.Register(i, createProductNull);
+            CC.Register(static_cast<int>(i), createProductNull);
         // Simulating real use
         start = getmilliSeconds();
         for(unsigned i=0;i<maxIteration;i++)
@@ -215,11 +229,13 @@ milliSec typicalUse( Cache &CC, unsigned objectKind, unsigned maxObjectCount, un
     }catch(std::exception &e)
     {
         cout << "Error in executing typicalUse " << endl << e.what() << endl;
+        failed = true;
     }
     // Cleaning in use objects
     for(std::vector<AbstractProduct*>::iterator itr = fetched.begin(); itr!=fetched.end(); itr++)
         CC.ReleaseObject(*itr);
     fetched.clear();
+    if (failed) return -1;
     return end-start;
 }
 
@@ -227,7 +243,10 @@ template< class Cache >
 void displayTypicalUse(Cache &CC, unsigned objectKind, unsigned maxObjectCount, unsigned maxIteration)
 {
     CC.displayCacheType();
-    cout << "====> " << typicalUse<Cache>(CC, objectKind, maxObjectCount, maxIteration) << " ms" << endl;
+    const milliSec elapsed =
+        typicalUse<Cache>(CC, objectKind, maxObjectCount, maxIteration);
+    cout << "====> " << elapsed << " ms" << endl;
+    assert(elapsed >= 0);
 }
 
 void testTypicalUse()
@@ -349,14 +368,77 @@ bool fullTestRateLimitedFetchPolicy()
     return test1 && test2;
 }
 
-bool testRelease(){
+// Releasing a pointer the cache never handed out, or releasing the same
+// object twice, must raise CacheException.
+bool testInvalidRelease(){
     typedef CachedFactory< AbstractProduct, int > CCache;
-	CCache CC;
+    CCache CC;
     CC.Register(nullID, createProductNull);
-    AbstractProduct *pProduct = NULL;
+
+    // A foreign object was never provided by the cache.
+    bool foreignThrew(false);
+    Product *foreign = new Product;
+    AbstractProduct *foreignPtr = foreign;
+    try{
+        CC.ReleaseObject(foreignPtr);
+    }catch(const CacheException &){
+        foreignThrew = true;
+    }
+    delete foreign;
+
+    // The second release of an already released object must throw too.
+    bool doubleThrew(false);
+    AbstractProduct *pProduct = CC.CreateObject(nullID);
     CC.ReleaseObject(pProduct);
-    cout << "Caching failed" << endl;
-    return false;
+    try{
+        CC.ReleaseObject(pProduct);
+    }catch(const CacheException &){
+        doubleThrew = true;
+    }
+    return foreignThrew && doubleThrew;
+}
+
+// Creation arguments must be forwarded to the creator and must be part of
+// the cache key: the same id with different arguments caches two objects.
+bool testCreationArguments(){
+    typedef CachedFactory< AbstractProduct, int, Seq< int, int > > CCache2Parm;
+    CCache2Parm CC;
+    CC.Register(intID, createProductInt);
+
+    Product *p53 = static_cast<Product*>(CC.CreateObject(intID, 5, 3));
+    Product *p72 = static_cast<Product*>(CC.CreateObject(intID, 7, 2));
+    const bool forwarded = p53->first() == 5 && p53->second() == 3 &&
+                           p72->first() == 7 && p72->second() == 2;
+    const bool distinct = p53 != p72;
+
+    // Both must be cached independently and returned for their own key.
+    AbstractProduct *k53 = p53;
+    AbstractProduct *k72 = p72;
+    CC.ReleaseObject(k53);
+    CC.ReleaseObject(k72);
+
+    AbstractProduct *r53 = CC.CreateObject(intID, 5, 3);
+    AbstractProduct *r72 = CC.CreateObject(intID, 7, 2);
+    const bool keyed = r53 == p53 && r72 == p72 && r53 != r72;
+    CC.ReleaseObject(r53);
+    CC.ReleaseObject(r72);
+    return forwarded && distinct && keyed;
+}
+
+// Asking the underlying factory for an unregistered id must throw.
+bool testUnregisteredId(){
+    typedef CachedFactory< AbstractProduct, int > CCache;
+    CCache CC;
+    bool threw(false);
+    AbstractProduct *pProduct = NULL;
+    try{
+        pProduct = CC.CreateObject(nullID);
+    }catch(const std::exception &){
+        threw = true;
+    }
+    if (pProduct != NULL)
+        CC.ReleaseObject(pProduct);
+    return threw;
 }
 
 
@@ -456,6 +538,18 @@ void reliabilityTests()
     dispText("Test caching", "Trying to Create, Release, Create and see if Cache gives the same object");
     bool cacheResult= dispResult("caching result", testCache());
     separator();
+    dispText("Test creation arguments",
+    "Arguments are forwarded and part of the cache key");
+    bool argResult = dispResult("creation arguments result", testCreationArguments());
+    separator();
+    dispText("Test invalid release",
+    "Releasing a foreign or already released object must throw CacheException");
+    bool invalidReleaseResult = dispResult("invalid release result", testInvalidRelease());
+    separator();
+    dispText("Test unregistered id",
+    "Requesting an unregistered id must throw");
+    bool unregisteredResult = dispResult("unregistered id result", testUnregisteredId());
+    separator();
     dispText("Test RateLimitedFetch policy",
     "Trying to quickly create objects, then same scenario with pause in between");
     bool rateLimitedResult= dispResult("RateLimitedFetch policy result",fullTestRateLimitedFetchPolicy());
@@ -470,7 +564,8 @@ void reliabilityTests()
     bool spTest = dispResult("Smart Pointer test result", testSmartPointer());
     separator();
     
-    if(cacheResult&&rateLimitedResult&&amountLimitedResult&&evictionTest&&spTest)
+    if(cacheResult&&argResult&&invalidReleaseResult&&unregisteredResult&&
+       rateLimitedResult&&amountLimitedResult&&evictionTest&&spTest)
         dispText("All tests passed successfully");
     else
         dispText("One or more test have failed");

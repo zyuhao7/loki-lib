@@ -34,6 +34,8 @@
 
 #include <loki/Factory.h>
 
+#include <tuple>
+
 namespace Loki {
 
 template <class Factory, typename IdentifierType>
@@ -432,127 +434,94 @@ bool operator==(const Key<F, I> &k1, const Key<F, I> &k2) {
     }
 }
 
+// Lexicographical comparison. Combining the per-component tests with || would
+// let both a < b and b < a hold at once, violating the strict weak ordering
+// std::map relies on (CachedFactory stores keys in a std::map). The count is
+// compared first so keys built from different parameter lists stay ordered.
 template <class F, typename I>
 bool operator<(const Key<F, I> &k1, const Key<F, I> &k2) {
-    if (k1.count < k2.count) return true;
     switch (k1.count) {
         case -1:
             return false;
         case 0:
-            if (k1.id < k2.id)
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id) < std::tie(k2.count, k2.id);
         case 1:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1) <
+                   std::tie(k2.count, k2.id, k2.p1);
         case 2:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2);
         case 3:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3);
         case 4:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4);
         case 5:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5);
         case 6:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6);
         case 7:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7);
         case 8:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7) || (k1.p8 < k2.p8))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7, k1.p8) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7, k2.p8);
         case 9:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7) || (k1.p8 < k2.p8) ||
-                (k1.p9 < k2.p9))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9);
         case 10:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7) || (k1.p8 < k2.p8) ||
-                (k1.p9 < k2.p9) || (k1.p10 < k2.p10))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10);
         case 11:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7) || (k1.p8 < k2.p8) ||
-                (k1.p9 < k2.p9) || (k1.p10 < k2.p10) || (k1.p11 < k2.p11))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
+                            k1.p11) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
+                            k2.p11);
         case 12:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7) || (k1.p8 < k2.p8) ||
-                (k1.p9 < k2.p9) || (k1.p10 < k2.p10) || (k1.p11 < k2.p11) ||
-                (k1.p12 < k2.p12))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
+                            k1.p11, k1.p12) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
+                            k2.p11, k2.p12);
         case 13:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7) || (k1.p8 < k2.p8) ||
-                (k1.p9 < k2.p9) || (k1.p10 < k2.p10) || (k1.p11 < k2.p11) ||
-                (k1.p12 < k2.p12) || (k1.p13 < k2.p13))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
+                            k1.p11, k1.p12, k1.p13) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
+                            k2.p11, k2.p12, k2.p13);
         case 14:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7) || (k1.p8 < k2.p8) ||
-                (k1.p9 < k2.p9) || (k1.p10 < k2.p10) || (k1.p11 < k2.p11) ||
-                (k1.p12 < k2.p12) || (k1.p13 < k2.p13) || (k1.p14 < k2.p14))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
+                            k1.p11, k1.p12, k1.p13, k1.p14) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
+                            k2.p11, k2.p12, k2.p13, k2.p14);
         case 15:
-            if ((k1.id < k2.id) || (k1.p1 < k2.p1) || (k1.p2 < k2.p2) ||
-                (k1.p3 < k2.p3) || (k1.p4 < k2.p4) || (k1.p5 < k2.p5) ||
-                (k1.p6 < k2.p6) || (k1.p7 < k2.p7) || (k1.p8 < k2.p8) ||
-                (k1.p9 < k2.p9) || (k1.p10 < k2.p10) || (k1.p11 < k2.p11) ||
-                (k1.p12 < k2.p12) || (k1.p13 < k2.p13) || (k1.p14 < k2.p14) ||
-                (k1.p15 < k2.p15))
-                return true;
-            else
-                return false;
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
+                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
+                            k1.p11, k1.p12, k1.p13, k1.p14, k1.p15) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
+                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
+                            k2.p11, k2.p12, k2.p13, k2.p14, k2.p15);
         default:
             return false;
     }

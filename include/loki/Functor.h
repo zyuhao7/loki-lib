@@ -1199,11 +1199,11 @@ class Functor {
 
     // Member functions
 
-    Functor() : spImpl_(0) {}
+    Functor() : spImpl_(nullptr) {}
 
     Functor(const Functor& rhs) : spImpl_(Impl::Clone(rhs.spImpl_.get())) {}
 
-    Functor(std::auto_ptr<Impl> spImpl) : spImpl_(spImpl) {}
+    Functor(std::unique_ptr<Impl> spImpl) : spImpl_(std::move(spImpl)) {}
 
     template <typename Fun>
     Functor(Fun fun) : spImpl_(new FunctorHandler<Functor, Fun>(fun)) {}
@@ -1212,18 +1212,15 @@ class Functor {
     Functor(const PtrObj& p, MemFn memFn)
         : spImpl_(new MemFunHandler<Functor, PtrObj, MemFn>(p, memFn)) {}
 
-    typedef Impl* (std::auto_ptr<Impl>::*unspecified_bool_type)() const;
+    typedef Impl* (std::unique_ptr<Impl>::*unspecified_bool_type)() const;
 
     operator unspecified_bool_type() const {
-        return spImpl_.get() ? &std::auto_ptr<Impl>::get : 0;
+        return spImpl_.get() ? &std::unique_ptr<Impl>::get : 0;
     }
 
     Functor& operator=(const Functor& rhs) {
         Functor copy(rhs);
-        // swap auto_ptrs by hand
-        Impl* p = spImpl_.release();
-        spImpl_.reset(copy.spImpl_.release());
-        copy.spImpl_.reset(p);
+        spImpl_.swap(copy.spImpl_);
         return *this;
     }
 
@@ -1231,7 +1228,7 @@ class Functor {
 
     bool empty() const { return spImpl_.get() == 0; }
 
-    void clear() { spImpl_.reset(0); }
+    void clear() { spImpl_.reset(); }
 #endif
 
 #ifdef LOKI_FUNCTORS_ARE_COMPARABLE
@@ -1352,7 +1349,7 @@ class Functor {
     }
 
    private:
-    std::auto_ptr<Impl> spImpl_;
+    std::unique_ptr<Impl> spImpl_;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1534,7 +1531,7 @@ typename Private::BinderFirstTraits<Fctor>::BoundFunctorType BindFirst(
     typedef
         typename Private::BinderFirstTraits<Fctor>::BoundFunctorType Outgoing;
 
-    return Outgoing(std::auto_ptr<typename Outgoing::Impl>(
+    return Outgoing(std::unique_ptr<typename Outgoing::Impl>(
         new BinderFirst<Fctor>(fun, bound)));
 }
 
@@ -1683,7 +1680,7 @@ class Chainer : public Fun2::Impl {
 
 template <class Fun1, class Fun2>
 Fun2 Chain(const Fun1& fun1, const Fun2& fun2) {
-    return Fun2(std::auto_ptr<typename Fun2::Impl>(
+    return Fun2(std::unique_ptr<typename Fun2::Impl>(
         new Chainer<Fun1, Fun2>(fun1, fun2)));
 }
 
