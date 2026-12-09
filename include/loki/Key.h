@@ -460,68 +460,63 @@ bool operator<(const Key<F, I> &k1, const Key<F, I> &k2) {
         case 5:
             return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
                             k1.p5) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5);
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4, k2.p5);
         case 6:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6) < std::tie(k2.count, k2.id, k2.p1, k2.p2,
+                                              k2.p3, k2.p4, k2.p5, k2.p6);
         case 7:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7) < std::tie(k2.count, k2.id, k2.p1,
+                                                     k2.p2, k2.p3, k2.p4, k2.p5,
+                                                     k2.p6, k2.p7);
         case 8:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7, k1.p8) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7, k2.p8);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7, k1.p8) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4, k2.p5,
+                            k2.p6, k2.p7, k2.p8);
         case 9:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7, k1.p8, k1.p9) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4, k2.p5,
+                            k2.p6, k2.p7, k2.p8, k2.p9);
         case 10:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7, k1.p8, k1.p9, k1.p10) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4, k2.p5,
+                            k2.p6, k2.p7, k2.p8, k2.p9, k2.p10);
         case 11:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
-                            k1.p11) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
-                            k2.p11);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7, k1.p8, k1.p9, k1.p10, k1.p11) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4, k2.p5,
+                            k2.p6, k2.p7, k2.p8, k2.p9, k2.p10, k2.p11);
         case 12:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
-                            k1.p11, k1.p12) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
-                            k2.p11, k2.p12);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7, k1.p8, k1.p9, k1.p10, k1.p11,
+                            k1.p12) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4, k2.p5,
+                            k2.p6, k2.p7, k2.p8, k2.p9, k2.p10, k2.p11, k2.p12);
         case 13:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
-                            k1.p11, k1.p12, k1.p13) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
-                            k2.p11, k2.p12, k2.p13);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7, k1.p8, k1.p9, k1.p10, k1.p11, k1.p12,
+                            k1.p13) < std::tie(k2.count, k2.id, k2.p1, k2.p2,
+                                               k2.p3, k2.p4, k2.p5, k2.p6,
+                                               k2.p7, k2.p8, k2.p9, k2.p10,
+                                               k2.p11, k2.p12, k2.p13);
         case 14:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
-                            k1.p11, k1.p12, k1.p13, k1.p14) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
-                            k2.p11, k2.p12, k2.p13, k2.p14);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7, k1.p8, k1.p9, k1.p10, k1.p11, k1.p12,
+                            k1.p13, k1.p14) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4, k2.p5,
+                            k2.p6, k2.p7, k2.p8, k2.p9, k2.p10, k2.p11, k2.p12,
+                            k2.p13, k2.p14);
         case 15:
-            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4,
-                            k1.p5, k1.p6, k1.p7, k1.p8, k1.p9, k1.p10,
-                            k1.p11, k1.p12, k1.p13, k1.p14, k1.p15) <
-                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4,
-                            k2.p5, k2.p6, k2.p7, k2.p8, k2.p9, k2.p10,
-                            k2.p11, k2.p12, k2.p13, k2.p14, k2.p15);
+            return std::tie(k1.count, k1.id, k1.p1, k1.p2, k1.p3, k1.p4, k1.p5,
+                            k1.p6, k1.p7, k1.p8, k1.p9, k1.p10, k1.p11, k1.p12,
+                            k1.p13, k1.p14, k1.p15) <
+                   std::tie(k2.count, k2.id, k2.p1, k2.p2, k2.p3, k2.p4, k2.p5,
+                            k2.p6, k2.p7, k2.p8, k2.p9, k2.p10, k2.p11, k2.p12,
+                            k2.p13, k2.p14, k2.p15);
         default:
             return false;
     }

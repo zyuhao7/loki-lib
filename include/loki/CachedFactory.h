@@ -176,8 +176,8 @@ class RateLimitedCreation {
                << toMillis(currentTime) - toMillis(lastUpdate) << endl;)
         if (currentTime - lastUpdate > timeValidity) {
             m_vTimes.clear();
-            D(cout << " is less than time validity " << this->timeValidity.count()
-                   << endl;)
+            D(cout << " is less than time validity "
+                   << this->timeValidity.count() << endl;)
             D(cout << " so clearing vector" << endl;)
         } else {
             D(cout << "Cleaning time less than "
@@ -199,8 +199,7 @@ class RateLimitedCreation {
 #ifdef DO_EXTRA_LOKI_TESTS
     void displayVector() {
         std::cout << "Vector : ";
-        for (const TimePoint& t : m_vTimes)
-            std::cout << toMillis(t) << " ";
+        for (const TimePoint& t : m_vTimes) std::cout << toMillis(t) << " ";
         std::cout << std::endl;
     }
 #endif
