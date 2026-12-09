@@ -72,6 +72,8 @@ private:
 
     void * parm_;
 
+    bool started_;
+
 };
 
 // ----------------------------------------------------------------------------
@@ -86,9 +88,9 @@ public:
 
     void Create( size_t threadCount, Thread::CallFunction function );
 
-    void Start( void );
+    bool Start( void );
 
-    void Join( void ) const;
+    bool Join( void ) const;
 
 private:
 

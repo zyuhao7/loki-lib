@@ -30,6 +30,7 @@
 
 #include <loki/ThreadLocal.h>
 
+#include <algorithm>
 #include <vector>
 #include <sstream>
 #include <iostream>
@@ -63,6 +64,47 @@ IntVector & GetIntVector( void )
 
 // ----------------------------------------------------------------------------
 
+static bool AllSlotsSetAndDistinct( const IntVector & v )
+{
+    for ( unsigned int i = 0; i < ThreadCount; ++i )
+    {
+        if ( v[i] == 0 )
+            return false;
+    }
+    for ( unsigned int i1 = 0; i1 < ThreadCount - 1; ++i1 )
+    {
+        for ( unsigned int i2 = i1 + 1; i2 < ThreadCount; ++i2 )
+        {
+            if ( v[ i1 ] == v[ i2 ] )
+                return false;
+        }
+    }
+    return true;
+}
+
+// ----------------------------------------------------------------------------
+
+static bool RunTwoRounds( Thread::CallFunction function )
+{
+    IntVector & v = GetIntVector();
+    bool okay = true;
+    for ( int round = 0; round < 2; ++round )
+    {
+        ::std::fill( v.begin(), v.end(), uintptr_t( 0 ) );
+        {
+            ThreadPool pool;
+            pool.Create( ThreadCount, function );
+            okay = pool.Start() && okay;
+            okay = pool.Join() && okay;
+        }
+        if ( !AllSlotsSetAndDistinct( v ) )
+            okay = false;
+    }
+    return okay;
+}
+
+// ----------------------------------------------------------------------------
+
 void * AddToIntVector( void * p )
 {
     assert( 0 == StandaloneStaticValue );
@@ -82,33 +124,9 @@ void * AddToIntVector( void * p )
 bool TestThreadLocalStaticValue( void )
 {
     assert( StandaloneStaticValue == 0 );
-    {
-        ThreadPool pool;
-        pool.Create( ThreadCount, &AddToIntVector );
-        pool.Start();
-        pool.Join();
-    }
-
-    bool allDifferent = true;
-    IntVector & v = GetIntVector();
-    for ( unsigned int i1 = 0; i1 < ThreadCount - 1; ++i1 )
-    {
-        const uintptr_t v1 = v[ i1 ];
-        for ( unsigned int i2 = i1 + 1; i2 < ThreadCount; ++i2 )
-        {
-            const uintptr_t v2 = v[ i2 ];
-            if ( v1 == v2 )
-            {
-                allDifferent = false;
-                break;
-            }
-        }
-        if ( !allDifferent )
-            break;
-    }
+    const bool okay = RunTwoRounds( &AddToIntVector );
     assert( StandaloneStaticValue == 0 );
-
-    return allDifferent;
+    return okay;
 }
 
 // ----------------------------------------------------------------------------
@@ -141,39 +159,9 @@ void * ChangeFunctionStaticValue( void * p )
 bool TestThreadLocalFunctionStaticValue( void )
 {
     assert( GetFunctionThreadLocalValue() == 0 );
-
-    IntVector & v = GetIntVector();
-    for ( unsigned int i0 = 0; i0 < v.size(); ++i0 )
-    {
-        v[ i0 ] = 0;
-    }
-
-    {
-        ThreadPool pool;
-        pool.Create( ThreadCount, &ChangeFunctionStaticValue );
-        pool.Start();
-        pool.Join();
-    }
-
-    bool allDifferent = true;
-    for ( unsigned int i1 = 0; i1 < ThreadCount - 1; ++i1 )
-    {
-        const uintptr_t v1 = v[ i1 ];
-        for ( unsigned int i2 = i1 + 1; i2 < ThreadCount; ++i2 )
-        {
-            const uintptr_t v2 = v[ i2 ];
-            if ( v1 == v2 )
-            {
-                allDifferent = false;
-                break;
-            }
-        }
-        if ( !allDifferent )
-            break;
-    }
+    const bool okay = RunTwoRounds( &ChangeFunctionStaticValue );
     assert( GetFunctionThreadLocalValue() == 0 );
-
-    return allDifferent;
+    return okay;
 }
 
 // ----------------------------------------------------------------------------
@@ -215,39 +203,9 @@ void * ChangeClassStaticValue( void * p )
 bool TestThreadLocalClassStaticValue( void )
 {
     assert( ThreadAware::GetValue() == 0 );
-
-    IntVector & v = GetIntVector();
-    for ( unsigned int i0 = 0; i0 < v.size(); ++i0 )
-    {
-        v[ i0 ] = 0;
-    }
-
-    {
-        ThreadPool pool;
-        pool.Create( ThreadCount, &ChangeClassStaticValue );
-        pool.Start();
-        pool.Join();
-    }
-
-    bool allDifferent = true;
-    for ( unsigned int i1 = 0; i1 < ThreadCount - 1; ++i1 )
-    {
-        const uintptr_t v1 = v[ i1 ];
-        for ( unsigned int i2 = i1 + 1; i2 < ThreadCount; ++i2 )
-        {
-            const uintptr_t v2 = v[ i2 ];
-            if ( v1 == v2 )
-            {
-                allDifferent = false;
-                break;
-            }
-        }
-        if ( !allDifferent )
-            break;
-    }
+    const bool okay = RunTwoRounds( &ChangeClassStaticValue );
     assert( ThreadAware::GetValue() == 0 );
-
-    return allDifferent;
+    return okay;
 }
 
 // ----------------------------------------------------------------------------

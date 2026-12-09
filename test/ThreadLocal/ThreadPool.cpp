@@ -37,6 +37,7 @@ Thread::Thread( CallFunction func, void * parm )
 	: pthread_()
 	, func_( func )
 	, parm_( parm )
+	, started_( false )
 {
 }
 
@@ -52,13 +53,17 @@ void Thread::AssignTask( CallFunction func, void * parm )
 
 int Thread::Start( void )
 {
-	return LOKI_pthread_create( &pthread_, NULL, func_, parm_ );
+	const int rc = LOKI_pthread_create( &pthread_, NULL, func_, parm_ );
+	started_ = ( rc == 0 );
+	return rc;
 }
 
 // ----------------------------------------------------------------------------
 
 int Thread::WaitForThread( void ) const
 {
+	if ( !started_ )
+		return -1;
 	return LOKI_pthread_join( pthread_ );
 }
 
@@ -95,23 +100,31 @@ void ThreadPool::Create( size_t threadCount, Thread::CallFunction function )
 
 // ----------------------------------------------------------------------------
 
-void ThreadPool::Start( void )
+bool ThreadPool::Start( void )
 {
+	bool okay = true;
 	for ( size_t ii = 0; ii < m_threads.size(); ii++ )
 	{
 		::std::stringstream buffer;
 		buffer << "Starting thread " << ii << ::std::endl;
 		::std::cout << buffer.rdbuf();
-		m_threads.at( ii )->Start();
+		if ( m_threads.at( ii )->Start() != 0 )
+			okay = false;
 	}
+	return okay;
 }
 
 // ----------------------------------------------------------------------------
 
-void ThreadPool::Join( void ) const
+bool ThreadPool::Join( void ) const
 {
+	bool okay = true;
 	for ( size_t ii = 0; ii < m_threads.size(); ii++ )
-		m_threads.at( ii )->WaitForThread();
+	{
+		if ( m_threads.at( ii )->WaitForThread() != 0 )
+			okay = false;
+	}
+	return okay;
 }
 
 // ----------------------------------------------------------------------------

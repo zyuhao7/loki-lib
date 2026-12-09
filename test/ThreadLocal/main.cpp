@@ -52,30 +52,27 @@ int main( int argc, const char * const argv[] )
          << "then your compiler does not implement thread_local storage correctly." << endl;
 
     cout << endl << "Testing static thread_local storage inside classes." << endl;
-    okay = TestThreadLocalClassStaticValue();
+    okay = TestThreadLocalClassStaticValue() && okay;
     if ( okay )
         cout << "Your compiler correctly implements thread_local storage for class static values." << endl;
     else
         cout << "Your compiler does not properly implement thread_local storage for class static values." << endl;
 
     cout << endl << "Testing static thread_local storage inside functions." << endl;
-    okay = TestThreadLocalFunctionStaticValue();
+    okay = TestThreadLocalFunctionStaticValue() && okay;
     if ( okay )
         cout << "Your compiler correctly implements thread_local storage for function static values." << endl;
     else
         cout << "Your compiler does not properly implement thread_local storage for function static values." << endl;
 
     cout << endl << "Testing standalone static thread_local storage." << endl;
-    okay = TestThreadLocalStaticValue();
+    okay = TestThreadLocalStaticValue() && okay;
     if ( okay )
         cout << "Your compiler correctly implements thread_local storage for standalone static values." << endl;
     else
         cout << "Your compiler does not properly implement thread_local storage for standalone static values." << endl;
 
-    ::std::cout << "Please press enter key to continue." << ::std::endl;
-    ::std::cin.get();
-
-    return 0;
+    return okay ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 // ----------------------------------------------------------------------------
