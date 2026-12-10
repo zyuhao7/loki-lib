@@ -37,21 +37,20 @@ namespace Loki {
 ///  Serves to implement the Colvin/Gibbons trick for SmartPtr/ScopeGuard
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class T>
-class RefToValue {
-   public:
-    RefToValue(T& ref) : ref_(ref) {}
+template <class T> class RefToValue {
+public:
+  RefToValue(T& ref) : ref_(ref) {}
 
-    RefToValue(const RefToValue& rhs) : ref_(rhs.ref_) {}
+  RefToValue(const RefToValue& rhs) : ref_(rhs.ref_) {}
 
-    operator T&() const { return ref_; }
+  operator T&() const { return ref_; }
 
-   private:
-    // Disable - not implemented
-    RefToValue();
-    RefToValue& operator=(const RefToValue&);
+private:
+  // Disable - not implemented
+  RefToValue();
+  RefToValue& operator=(const RefToValue&);
 
-    T& ref_;
+  T& ref_;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -59,11 +58,8 @@ class RefToValue {
 ///  RefToValue creator.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class T>
-inline RefToValue<T> ByRef(T& t) {
-    return RefToValue<T>(t);
-}
+template <class T> inline RefToValue<T> ByRef(T& t) { return RefToValue<T>(t); }
 
-}  // namespace Loki
+} // namespace Loki
 
-#endif  // end file guardian
+#endif // end file guardian

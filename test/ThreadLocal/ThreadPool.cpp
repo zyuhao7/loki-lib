@@ -28,103 +28,84 @@
 
 #include "ThreadPool.hpp"
 
-#include <sstream>
 #include <iostream>
+#include <sstream>
 
 // ----------------------------------------------------------------------------
 
-Thread::Thread( CallFunction func, void * parm )
-	: pthread_()
-	, func_( func )
-	, parm_( parm )
-	, started_( false )
-{
+Thread::Thread(CallFunction func, void* parm)
+    : pthread_(), func_(func), parm_(parm), started_(false) {}
+
+// ----------------------------------------------------------------------------
+
+void Thread::AssignTask(CallFunction func, void* parm) {
+  func_ = func;
+  parm_ = parm;
 }
 
 // ----------------------------------------------------------------------------
 
-void Thread::AssignTask( CallFunction func, void * parm )
-{
-	func_ = func;
-	parm_ = parm;
+int Thread::Start(void) {
+  const int rc = LOKI_pthread_create(&pthread_, NULL, func_, parm_);
+  started_ = (rc == 0);
+  return rc;
 }
 
 // ----------------------------------------------------------------------------
 
-int Thread::Start( void )
-{
-	const int rc = LOKI_pthread_create( &pthread_, NULL, func_, parm_ );
-	started_ = ( rc == 0 );
-	return rc;
+int Thread::WaitForThread(void) const {
+  if (!started_)
+    return -1;
+  return LOKI_pthread_join(pthread_);
 }
 
 // ----------------------------------------------------------------------------
 
-int Thread::WaitForThread( void ) const
-{
-	if ( !started_ )
-		return -1;
-	return LOKI_pthread_join( pthread_ );
+ThreadPool::ThreadPool(void) : m_threads() {}
+
+// ----------------------------------------------------------------------------
+
+ThreadPool::~ThreadPool(void) {
+  for (size_t ii = 0; ii < m_threads.size(); ++ii) {
+    delete m_threads.at(ii);
+  }
 }
 
 // ----------------------------------------------------------------------------
 
-ThreadPool::ThreadPool( void ) : m_threads()
-{
+void ThreadPool::Create(size_t threadCount, Thread::CallFunction function) {
+  for (size_t ii = 0; ii < threadCount; ii++) {
+    ::std::stringstream buffer;
+    buffer << "Creating thread " << ii << ::std::endl;
+    ::std::cout << buffer.rdbuf();
+    Thread* thread = new Thread(function, reinterpret_cast<void*>(ii + 1));
+    m_threads.push_back(thread);
+  }
 }
 
 // ----------------------------------------------------------------------------
 
-ThreadPool::~ThreadPool( void )
-{
-	for ( size_t ii = 0; ii < m_threads.size(); ++ii )
-	{
-		delete m_threads.at(ii);
-	}
+bool ThreadPool::Start(void) {
+  bool okay = true;
+  for (size_t ii = 0; ii < m_threads.size(); ii++) {
+    ::std::stringstream buffer;
+    buffer << "Starting thread " << ii << ::std::endl;
+    ::std::cout << buffer.rdbuf();
+    if (m_threads.at(ii)->Start() != 0)
+      okay = false;
+  }
+  return okay;
 }
 
 // ----------------------------------------------------------------------------
 
-void ThreadPool::Create( size_t threadCount, Thread::CallFunction function )
-{
-	for( size_t ii = 0; ii < threadCount; ii++ )
-	{
-		::std::stringstream buffer;
-		buffer << "Creating thread " << ii << ::std::endl;
-		::std::cout << buffer.rdbuf();
-		Thread * thread = new Thread( function,
-			reinterpret_cast< void * >( ii + 1 ) );
-		m_threads.push_back( thread );
-	}
-}
-
-// ----------------------------------------------------------------------------
-
-bool ThreadPool::Start( void )
-{
-	bool okay = true;
-	for ( size_t ii = 0; ii < m_threads.size(); ii++ )
-	{
-		::std::stringstream buffer;
-		buffer << "Starting thread " << ii << ::std::endl;
-		::std::cout << buffer.rdbuf();
-		if ( m_threads.at( ii )->Start() != 0 )
-			okay = false;
-	}
-	return okay;
-}
-
-// ----------------------------------------------------------------------------
-
-bool ThreadPool::Join( void ) const
-{
-	bool okay = true;
-	for ( size_t ii = 0; ii < m_threads.size(); ii++ )
-	{
-		if ( m_threads.at( ii )->WaitForThread() != 0 )
-			okay = false;
-	}
-	return okay;
+bool ThreadPool::Join(void) const {
+  bool okay = true;
+  for (size_t ii = 0; ii < m_threads.size(); ii++) {
+    if (m_threads.at(ii)->WaitForThread() != 0)
+      okay = false;
+  }
+  return okay;
 }
 
 // ----------------------------------------------------------------------------

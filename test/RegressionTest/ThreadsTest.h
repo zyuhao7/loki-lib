@@ -15,73 +15,65 @@
 
 // $Id$
 
-
-#include <loki/Threads.h>
 #include "UnitTest.h"
+#include <loki/Threads.h>
 
-namespace ThreadsTestPrivate
-{
-    class SingleLevel : public Loki::SingleThreaded<SingleLevel>
-    {
-        int i;
-    public:
-        void test()
-        {
-            Lock lock0;
-            Lock lock(*this);
-            Lock lockThis(this);
-            i++;
-        }
-    };
+namespace ThreadsTestPrivate {
+class SingleLevel : public Loki::SingleThreaded<SingleLevel> {
+  int i;
+
+public:
+  void test() {
+    Lock lock0;
+    Lock lock(*this);
+    Lock lockThis(this);
+    i++;
+  }
+};
 
 #if defined(LOKI_CLASS_LEVEL_THREADING) || defined(LOKI_OBJECT_LEVEL_THREADING)
 
-    class ClassLevel : public Loki::ClassLevelLockable<ClassLevel>
-    {
-        int i;
-    public:
-        void test()
-        {
-            Lock lock0;
-            Lock lock(*this);
-            Lock lockThis(this);
-            i++;
-        }
-    };
+class ClassLevel : public Loki::ClassLevelLockable<ClassLevel> {
+  int i;
 
-    class ObjectLevel : public Loki::ObjectLevelLockable<ObjectLevel>
-    {
-        int i;
-    public:
-        void test()
-        {
-            //Lock lock0_must_not_compile;
-            Lock lock(*this);
-            Lock lockThis(this);
-            i++;
-        }
-    };
+public:
+  void test() {
+    Lock lock0;
+    Lock lock(*this);
+    Lock lockThis(this);
+    i++;
+  }
+};
+
+class ObjectLevel : public Loki::ObjectLevelLockable<ObjectLevel> {
+  int i;
+
+public:
+  void test() {
+    // Lock lock0_must_not_compile;
+    Lock lock(*this);
+    Lock lockThis(this);
+    i++;
+  }
+};
 
 #endif
 
-}//namespace Loki
+} // namespace ThreadsTestPrivate
 
-
-class ThreadsTest : public Test
-{
+class ThreadsTest : public Test {
 public:
   ThreadsTest() : Test("Threads.h") {}
 
-  virtual void execute(TestResult &result)
-    {
+  virtual void execute(TestResult& result) {
     printName(result);
 
     bool r = true; // TODO some tests
 
-    testAssert("Threads",r,result);
+    testAssert("Threads", r, result);
 
     std::cout << '\n';
-    }
+  }
 } threadsTest;
 
 #endif

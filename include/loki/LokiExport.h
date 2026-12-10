@@ -34,8 +34,8 @@
 #define LOKI_IMPORT_SPEC
 #endif
 
-#if (defined(LOKI_MAKE_DLL) && defined(LOKI_DLL)) ||    \
-    (defined(LOKI_MAKE_DLL) && defined(LOKI_STATIC)) || \
+#if (defined(LOKI_MAKE_DLL) && defined(LOKI_DLL)) ||                           \
+    (defined(LOKI_MAKE_DLL) && defined(LOKI_STATIC)) ||                        \
     (defined(LOKI_DLL) && defined(LOKI_STATIC))
 #error export macro error: you could not build AND use the library
 #endif
@@ -60,4 +60,4 @@
 #error export macro error: LOKI_EXPORT was not defined, disable EXPLICIT_EXPORT or define a export specification
 #endif
 
-#endif  // end file guardian
+#endif // end file guardian

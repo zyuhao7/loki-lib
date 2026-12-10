@@ -63,8 +63,7 @@ typedef void(LOKI_C_CALLING_CONVENTION_QUALIFIER* atexit_pfn_t)();
 namespace Private {
 
 #ifndef LOKI_MAKE_DLL
-void LOKI_C_CALLING_CONVENTION_QUALIFIER
-AtExitFn();  // declaration needed below
+void LOKI_C_CALLING_CONVENTION_QUALIFIER AtExitFn(); // declaration needed below
 #else
 void LOKI_EXPORT AtExitFn();
 #endif
@@ -91,47 +90,45 @@ extern unsigned int elements;
 ////////////////////////////////////////////////////////////////////////////////
 
 class LifetimeTracker {
-   public:
-    LifetimeTracker(unsigned int x) : longevity_(x) {}
+public:
+  LifetimeTracker(unsigned int x) : longevity_(x) {}
 
-    virtual ~LifetimeTracker() = 0;
+  virtual ~LifetimeTracker() = 0;
 
-    static bool Compare(const LifetimeTracker* lhs,
-                        const LifetimeTracker* rhs) {
-        return lhs->longevity_ > rhs->longevity_;
-    }
+  static bool Compare(const LifetimeTracker* lhs, const LifetimeTracker* rhs) {
+    return lhs->longevity_ > rhs->longevity_;
+  }
 
-   private:
-    unsigned int longevity_;
+private:
+  unsigned int longevity_;
 };
 
 // Definition required
 inline LifetimeTracker::~LifetimeTracker() {}
 
 // Helper destroyer function
-template <typename T>
-struct Deleter {
-    typedef void (*Type)(T*);
-    static void Delete(T* pObj) { delete pObj; }
+template <typename T> struct Deleter {
+  typedef void (*Type)(T*);
+  static void Delete(T* pObj) { delete pObj; }
 };
 
 // Concrete lifetime tracker for objects of type T
 template <typename T, typename Destroyer>
 class ConcreteLifetimeTracker : public LifetimeTracker {
-   public:
-    ConcreteLifetimeTracker(T* p, unsigned int longevity, Destroyer d)
-        : LifetimeTracker(longevity), pTracked_(p), destroyer_(d) {}
+public:
+  ConcreteLifetimeTracker(T* p, unsigned int longevity, Destroyer d)
+      : LifetimeTracker(longevity), pTracked_(p), destroyer_(d) {}
 
-    ~ConcreteLifetimeTracker() { destroyer_(pTracked_); }
+  ~ConcreteLifetimeTracker() { destroyer_(pTracked_); }
 
-   private:
-    /// Copy constructor is not implemented.
-    ConcreteLifetimeTracker(const ConcreteLifetimeTracker&);
-    T* pTracked_;
-    Destroyer destroyer_;
+private:
+  /// Copy constructor is not implemented.
+  ConcreteLifetimeTracker(const ConcreteLifetimeTracker&);
+  T* pTracked_;
+  Destroyer destroyer_;
 };
 
-}  // namespace Private
+} // namespace Private
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \ingroup LifetimeGroup
@@ -144,57 +141,59 @@ class ConcreteLifetimeTracker : public LifetimeTracker {
 
 template <typename T, typename Destroyer>
 void SetLongevity(T* pDynObject, unsigned int longevity, Destroyer d) {
-    using namespace Private;
+  using namespace Private;
 
-    // manage lifetime of stack manually
-    if (pTrackerArray == 0) pTrackerArray = new TrackerArray;
+  // manage lifetime of stack manually
+  if (pTrackerArray == 0)
+    pTrackerArray = new TrackerArray;
 
-    // automatically delete the ConcreteLifetimeTracker object when a exception
-    // is thrown
-    std::unique_ptr<LifetimeTracker> p(
-        new ConcreteLifetimeTracker<T, Destroyer>(pDynObject, longevity, d));
+  // automatically delete the ConcreteLifetimeTracker object when a exception
+  // is thrown
+  std::unique_ptr<LifetimeTracker> p(
+      new ConcreteLifetimeTracker<T, Destroyer>(pDynObject, longevity, d));
 
-    // Find correct position
-    TrackerArray::iterator pos =
-        std::upper_bound(pTrackerArray->begin(), pTrackerArray->end(), p.get(),
-                         LifetimeTracker::Compare);
+  // Find correct position
+  TrackerArray::iterator pos =
+      std::upper_bound(pTrackerArray->begin(), pTrackerArray->end(), p.get(),
+                       LifetimeTracker::Compare);
 
-    // Insert the pointer to the ConcreteLifetimeTracker object into the queue
-    pTrackerArray->insert(pos, p.get());
+  // Insert the pointer to the ConcreteLifetimeTracker object into the queue
+  pTrackerArray->insert(pos, p.get());
 
-    // nothing has thrown: don't delete the ConcreteLifetimeTracker object
-    p.release();
+  // nothing has thrown: don't delete the ConcreteLifetimeTracker object
+  p.release();
 
-    // Register a call to AtExitFn
-    std::atexit(Private::AtExitFn);
+  // Register a call to AtExitFn
+  std::atexit(Private::AtExitFn);
 }
 
 #else
 
 template <typename T, typename Destroyer>
 void SetLongevity(T* pDynObject, unsigned int longevity, Destroyer d) {
-    using namespace Private;
+  using namespace Private;
 
-    TrackerArray pNewArray = static_cast<TrackerArray>(
-        std::realloc(pTrackerArray, sizeof(*pTrackerArray) * (elements + 1)));
-    if (!pNewArray) throw std::bad_alloc();
+  TrackerArray pNewArray = static_cast<TrackerArray>(
+      std::realloc(pTrackerArray, sizeof(*pTrackerArray) * (elements + 1)));
+  if (!pNewArray)
+    throw std::bad_alloc();
 
-    // Delayed assignment for exception safety
-    pTrackerArray = pNewArray;
+  // Delayed assignment for exception safety
+  pTrackerArray = pNewArray;
 
-    LifetimeTracker* p =
-        new ConcreteLifetimeTracker<T, Destroyer>(pDynObject, longevity, d);
+  LifetimeTracker* p =
+      new ConcreteLifetimeTracker<T, Destroyer>(pDynObject, longevity, d);
 
-    // Insert a pointer to the object into the queue
-    TrackerArray pos = std::upper_bound(pTrackerArray, pTrackerArray + elements,
-                                        p, LifetimeTracker::Compare);
-    std::copy_backward(pos, pTrackerArray + elements,
-                       pTrackerArray + elements + 1);
-    *pos = p;
-    ++elements;
+  // Insert a pointer to the object into the queue
+  TrackerArray pos = std::upper_bound(pTrackerArray, pTrackerArray + elements,
+                                      p, LifetimeTracker::Compare);
+  std::copy_backward(pos, pTrackerArray + elements,
+                     pTrackerArray + elements + 1);
+  *pos = p;
+  ++elements;
 
-    // Register a call to AtExitFn
-    std::atexit(Private::AtExitFn);
+  // Register a call to AtExitFn
+  std::atexit(Private::AtExitFn);
 }
 
 #endif
@@ -203,8 +202,7 @@ template <typename T>
 void SetLongevity(
     T* pDynObject, unsigned int longevity,
     typename Private::Deleter<T>::Type d = Private::Deleter<T>::Delete) {
-    SetLongevity<T, typename Private::Deleter<T>::Type>(pDynObject, longevity,
-                                                        d);
+  SetLongevity<T, typename Private::Deleter<T>::Type>(pDynObject, longevity, d);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -214,11 +212,10 @@ void SetLongevity(
 ///  Implementation of the CreationPolicy used by SingletonHolder
 ///  Creates objects using a straight call to the new operator
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-struct CreateUsingNew {
-    static T* Create() { return new T; }
+template <class T> struct CreateUsingNew {
+  static T* Create() { return new T; }
 
-    static void Destroy(T* p) { delete p; }
+  static void Destroy(T* p) { delete p; }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -229,20 +226,18 @@ struct CreateUsingNew {
 ///  Creates objects using a custom allocater.
 ///  Usage: e.g. CreateUsing<std::allocator>::Allocator
 ////////////////////////////////////////////////////////////////////////////////
-template <template <class> class Alloc>
-struct CreateUsing {
-    template <class T>
-    struct Allocator {
-        static Alloc<T> allocator;
+template <template <class> class Alloc> struct CreateUsing {
+  template <class T> struct Allocator {
+    static Alloc<T> allocator;
 
-        static T* Create() { return new (allocator.allocate(1)) T; }
+    static T* Create() { return new (allocator.allocate(1)) T; }
 
-        static void Destroy(T* p) {
-            // allocator.destroy(p);
-            p->~T();
-            allocator.deallocate(p, 1);
-        }
-    };
+    static void Destroy(T* p) {
+      // allocator.destroy(p);
+      p->~T();
+      allocator.deallocate(p, 1);
+    }
+  };
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -253,18 +248,18 @@ struct CreateUsing {
 ///  Creates objects using a call to std::malloc, followed by a call to the
 ///  placement new operator
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-struct CreateUsingMalloc {
-    static T* Create() {
-        void* p = std::malloc(sizeof(T));
-        if (!p) return 0;
-        return new (p) T;
-    }
+template <class T> struct CreateUsingMalloc {
+  static T* Create() {
+    void* p = std::malloc(sizeof(T));
+    if (!p)
+      return 0;
+    return new (p) T;
+  }
 
-    static void Destroy(T* p) {
-        p->~T();
-        std::free(p);
-    }
+  static void Destroy(T* p) {
+    p->~T();
+    std::free(p);
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -277,27 +272,26 @@ struct CreateUsingMalloc {
 ///  (an union of all types to ensure proper memory alignment). This trick is
 ///  nonportable in theory but highly portable in practice.
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-struct CreateStatic {
-    union MaxAlign {
-        char t_[sizeof(T)];
-        short int shortInt_;
-        int int_;
-        long int longInt_;
-        float float_;
-        double double_;
-        long double longDouble_;
-        struct Test;
-        int Test::* pMember_;
-        int (Test::*pMemberFn_)(int);
-    };
+template <class T> struct CreateStatic {
+  union MaxAlign {
+    char t_[sizeof(T)];
+    short int shortInt_;
+    int int_;
+    long int longInt_;
+    float float_;
+    double double_;
+    long double longDouble_;
+    struct Test;
+    int Test::* pMember_;
+    int (Test::*pMemberFn_)(int);
+  };
 
-    static T* Create() {
-        static MaxAlign staticMemory_;
-        return new (&staticMemory_) T;
-    }
+  static T* Create() {
+    static MaxAlign staticMemory_;
+    return new (&staticMemory_) T;
+  }
 
-    static void Destroy(T* p) { p->~T(); }
+  static void Destroy(T* p) { p->~T(); }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -308,15 +302,12 @@ struct CreateStatic {
 ///  Schedules an object's destruction as per C++ rules
 ///  Forwards to std::atexit
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-struct DefaultLifetime {
-    static void ScheduleDestruction(T*, atexit_pfn_t pFun) {
-        std::atexit(pFun);
-    }
+template <class T> struct DefaultLifetime {
+  static void ScheduleDestruction(T*, atexit_pfn_t pFun) { std::atexit(pFun); }
 
-    static void OnDeadReference() {
-        throw std::logic_error("Dead Reference Detected");
-    }
+  static void OnDeadReference() {
+    throw std::logic_error("Dead Reference Detected");
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -327,31 +318,29 @@ struct DefaultLifetime {
 ///  Schedules an object's destruction as per C++ rules, and it allows object
 ///  recreation by not throwing an exception from OnDeadReference
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-class PhoenixSingleton {
-   public:
-    static void ScheduleDestruction(T*, atexit_pfn_t pFun) {
+template <class T> class PhoenixSingleton {
+public:
+  static void ScheduleDestruction(T*, atexit_pfn_t pFun) {
 #ifndef ATEXIT_FIXED
-        if (!destroyedOnce_)
+    if (!destroyedOnce_)
 #endif
-            std::atexit(pFun);
-    }
+      std::atexit(pFun);
+  }
 
-    static void OnDeadReference() {
+  static void OnDeadReference() {
 #ifndef ATEXIT_FIXED
-        destroyedOnce_ = true;
+    destroyedOnce_ = true;
 #endif
-    }
+  }
 
-   private:
+private:
 #ifndef ATEXIT_FIXED
-    static bool destroyedOnce_;
+  static bool destroyedOnce_;
 #endif
 };
 
 #ifndef ATEXIT_FIXED
-template <class T>
-bool PhoenixSingleton<T>::destroyedOnce_ = false;
+template <class T> bool PhoenixSingleton<T>::destroyedOnce_ = false;
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -372,51 +361,48 @@ bool PhoenixSingleton<T>::destroyedOnce_ = false;
 ///
 ///  DeletableSingleton<MyClass>::GracefulDelete();
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-class DeletableSingleton {
-   public:
-    static void ScheduleDestruction(T*, atexit_pfn_t pFun) {
-        static bool firstPass = true;
-        isDead = false;
-        deleter = pFun;
-        if (firstPass || needCallback) {
-            std::atexit(atexitCallback);
-            firstPass = false;
-            needCallback = false;
-        }
+template <class T> class DeletableSingleton {
+public:
+  static void ScheduleDestruction(T*, atexit_pfn_t pFun) {
+    static bool firstPass = true;
+    isDead = false;
+    deleter = pFun;
+    if (firstPass || needCallback) {
+      std::atexit(atexitCallback);
+      firstPass = false;
+      needCallback = false;
     }
+  }
 
-    static void OnDeadReference() {}
-    ///  delete singleton object manually
-    static void GracefulDelete() {
-        if (isDead) return;
-        isDead = true;
-        deleter();
-    }
+  static void OnDeadReference() {}
+  ///  delete singleton object manually
+  static void GracefulDelete() {
+    if (isDead)
+      return;
+    isDead = true;
+    deleter();
+  }
 
-   protected:
-    static atexit_pfn_t deleter;
-    static bool isDead;
-    static bool needCallback;
+protected:
+  static atexit_pfn_t deleter;
+  static bool isDead;
+  static bool needCallback;
 
-    static void atexitCallback() {
+  static void atexitCallback() {
 #ifdef ATEXIT_FIXED
-        needCallback = true;
+    needCallback = true;
 #else
-        needCallback = false;
+    needCallback = false;
 #endif
-        GracefulDelete();
-    }
+    GracefulDelete();
+  }
 };
 
-template <class T>
-atexit_pfn_t DeletableSingleton<T>::deleter = 0;
+template <class T> atexit_pfn_t DeletableSingleton<T>::deleter = 0;
 
-template <class T>
-bool DeletableSingleton<T>::isDead = true;
+template <class T> bool DeletableSingleton<T>::isDead = true;
 
-template <class T>
-bool DeletableSingleton<T>::needCallback = true;
+template <class T> bool DeletableSingleton<T>::needCallback = true;
 
 ////////////////////////////////////////////////////////////////////////////////
 // class template Adapter
@@ -424,12 +410,11 @@ bool DeletableSingleton<T>::needCallback = true;
 ////////////////////////////////////////////////////////////////////////////////
 
 namespace Private {
-template <class T>
-struct Adapter {
-    void operator()(T*) { return pFun_(); }
-    atexit_pfn_t pFun_;
+template <class T> struct Adapter {
+  void operator()(T*) { return pFun_(); }
+  atexit_pfn_t pFun_;
 };
-}  // namespace Private
+} // namespace Private
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \struct SingletonWithLongevity
@@ -440,17 +425,16 @@ struct Adapter {
 ///  Assumes a visible function GetLongevity(T*) that returns the longevity of
 ///  the object.
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-class SingletonWithLongevity {
-   public:
-    static void ScheduleDestruction(T* pObj, atexit_pfn_t pFun) {
-        Private::Adapter<T> adapter = {pFun};
-        SetLongevity(pObj, GetLongevity(pObj), adapter);
-    }
+template <class T> class SingletonWithLongevity {
+public:
+  static void ScheduleDestruction(T* pObj, atexit_pfn_t pFun) {
+    Private::Adapter<T> adapter = {pFun};
+    SetLongevity(pObj, GetLongevity(pObj), adapter);
+  }
 
-    static void OnDeadReference() {
-        throw std::logic_error("Dead Reference Detected");
-    }
+  static void OnDeadReference() {
+    throw std::logic_error("Dead Reference Detected");
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -460,11 +444,10 @@ class SingletonWithLongevity {
 ///  Implementation of the LifetimePolicy used by SingletonHolder
 ///  Never destroys the object
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-struct NoDestroy {
-    static void ScheduleDestruction(T*, atexit_pfn_t) {}
+template <class T> struct NoDestroy {
+  static void ScheduleDestruction(T*, atexit_pfn_t) {}
 
-    static void OnDeadReference() {}
+  static void OnDeadReference() {}
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -488,26 +471,24 @@ namespace LongevityLifetime {
 ///  template<class T>
 ///  struct MyLifetime  : SingletonFixedLongevity< MyLifetimeNumber ,T> {}
 ////////////////////////////////////////////////////////////////////////////////
-template <unsigned int Longevity, class T>
-class SingletonFixedLongevity {
-   public:
-    virtual ~SingletonFixedLongevity() {}
+template <unsigned int Longevity, class T> class SingletonFixedLongevity {
+public:
+  virtual ~SingletonFixedLongevity() {}
 
-    static void ScheduleDestruction(T* pObj, atexit_pfn_t pFun) {
-        Private::Adapter<T> adapter = {pFun};
-        SetLongevity(pObj, Longevity, adapter);
-    }
+  static void ScheduleDestruction(T* pObj, atexit_pfn_t pFun) {
+    Private::Adapter<T> adapter = {pFun};
+    SetLongevity(pObj, Longevity, adapter);
+  }
 
-    static void OnDeadReference() {
-        throw std::logic_error("Dead Reference Detected");
-    }
+  static void OnDeadReference() {
+    throw std::logic_error("Dead Reference Detected");
+  }
 };
 
 ///  \struct DieLast
 ///  \ingroup LongevityLifetimeGroup
 ///  \brief  Longest possible SingletonWithLongevity lifetime: 0xFFFFFFFF
-template <class T>
-struct DieLast : SingletonFixedLongevity<0xFFFFFFFF, T> {};
+template <class T> struct DieLast : SingletonFixedLongevity<0xFFFFFFFF, T> {};
 
 ///  \struct DieDirectlyBeforeLast
 ///  \ingroup LongevityLifetimeGroup
@@ -518,10 +499,9 @@ struct DieDirectlyBeforeLast : SingletonFixedLongevity<0xFFFFFFFF - 1, T> {};
 ///  \struct DieFirst
 ///  \ingroup LongevityLifetimeGroup
 ///  \brief  Shortest possible SingletonWithLongevity lifetime: 0
-template <class T>
-struct DieFirst : SingletonFixedLongevity<0, T> {};
+template <class T> struct DieFirst : SingletonFixedLongevity<0, T> {};
 
-}  // namespace LongevityLifetime
+} // namespace LongevityLifetime
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \class FollowIntoDeath
@@ -547,81 +527,75 @@ struct DieFirst : SingletonFixedLongevity<0, T> {};
 ///   MasterSingleton >::IsDestroyed > FollowerSingleton \endcode
 ////////////////////////////////////////////////////////////////////////////////
 class FollowIntoDeath {
-    template <class T>
-    class Followers {
-        typedef std::vector<atexit_pfn_t> Container;
-        typedef typename Container::iterator iterator;
-        static Container* followers_;
+  template <class T> class Followers {
+    typedef std::vector<atexit_pfn_t> Container;
+    typedef typename Container::iterator iterator;
+    static Container* followers_;
 
-       public:
-        static void Init() {
-            static bool done = false;
-            if (!done) {
-                followers_ = new Container;
-                done = true;
-            }
-        }
+  public:
+    static void Init() {
+      static bool done = false;
+      if (!done) {
+        followers_ = new Container;
+        done = true;
+      }
+    }
 
-        static void AddFollower(atexit_pfn_t ae) {
-            Init();
-            followers_->push_back(ae);
-        }
+    static void AddFollower(atexit_pfn_t ae) {
+      Init();
+      followers_->push_back(ae);
+    }
 
-        static void DestroyFollowers() {
-            Init();
-            for (iterator it = followers_->begin(); it != followers_->end();
-                 ++it)
-                (*it)();
-            delete followers_;
-        }
+    static void DestroyFollowers() {
+      Init();
+      for (iterator it = followers_->begin(); it != followers_->end(); ++it)
+        (*it)();
+      delete followers_;
+    }
+  };
+
+public:
+  ///  \struct With
+  ///  Template for the master
+  ///  \param Lifetime Lifetime policy for the master
+  template <template <class> class Lifetime> struct With {
+    ///  \struct AsMasterLifetime
+    ///  Policy for master
+    template <class Master> struct AsMasterLifetime {
+      static void ScheduleDestruction(Master* pObj, atexit_pfn_t pFun) {
+        Followers<Master>::Init();
+        Lifetime<Master>::ScheduleDestruction(pObj, pFun);
+
+        // use same policy for the followers and force a new
+        // template instantiation,  this adds a additional atexit entry
+        // does not work with SetLonlevity, but there you can control
+        // the lifetime with the GetLongevity function.
+        Lifetime<Followers<Master>>::ScheduleDestruction(
+            0, Followers<Master>::DestroyFollowers);
+      }
+
+      static void OnDeadReference() {
+        throw std::logic_error("Dead Reference Detected");
+      }
     };
+  };
 
-   public:
-    ///  \struct With
-    ///  Template for the master
-    ///  \param Lifetime Lifetime policy for the master
-    template <template <class> class Lifetime>
-    struct With {
-        ///  \struct AsMasterLifetime
-        ///  Policy for master
-        template <class Master>
-        struct AsMasterLifetime {
-            static void ScheduleDestruction(Master* pObj, atexit_pfn_t pFun) {
-                Followers<Master>::Init();
-                Lifetime<Master>::ScheduleDestruction(pObj, pFun);
+  ///  \struct AfterMaster
+  ///  Template for the follower
+  ///  \param Master Master to follow into death
+  template <class Master> struct AfterMaster {
+    ///  \struct IsDestroyed
+    ///  Policy for followers
+    template <class F> struct IsDestroyed {
+      static void ScheduleDestruction(F*, atexit_pfn_t pFun) {
+        Followers<Master>::AddFollower(pFun);
+      }
 
-                // use same policy for the followers and force a new
-                // template instantiation,  this adds a additional atexit entry
-                // does not work with SetLonlevity, but there you can control
-                // the lifetime with the GetLongevity function.
-                Lifetime<Followers<Master> >::ScheduleDestruction(
-                    0, Followers<Master>::DestroyFollowers);
-            }
-
-            static void OnDeadReference() {
-                throw std::logic_error("Dead Reference Detected");
-            }
-        };
+      static void OnDeadReference() {
+        throw std::logic_error("Dead Reference Detected");
+      }
     };
-
-    ///  \struct AfterMaster
-    ///  Template for the follower
-    ///  \param Master Master to follow into death
-    template <class Master>
-    struct AfterMaster {
-        ///  \struct IsDestroyed
-        ///  Policy for followers
-        template <class F>
-        struct IsDestroyed {
-            static void ScheduleDestruction(F*, atexit_pfn_t pFun) {
-                Followers<Master>::AddFollower(pFun);
-            }
-
-            static void OnDeadReference() {
-                throw std::logic_error("Dead Reference Detected");
-            }
-        };
-    };
+  };
 };
 
 template <class T>
@@ -648,26 +622,26 @@ template <typename T, template <class> class CreationPolicy = CreateUsingNew,
               LOKI_DEFAULT_THREADING_NO_OBJ_LEVEL,
           class MutexPolicy = LOKI_DEFAULT_MUTEX>
 class SingletonHolder {
-   public:
-    ///  Type of the singleton object
-    typedef T ObjectType;
+public:
+  ///  Type of the singleton object
+  typedef T ObjectType;
 
-    ///  Returns a reference to singleton object
-    static T& Instance();
+  ///  Returns a reference to singleton object
+  static T& Instance();
 
-   private:
-    // Helpers
-    static void MakeInstance();
-    static void LOKI_C_CALLING_CONVENTION_QUALIFIER DestroySingleton();
+private:
+  // Helpers
+  static void MakeInstance();
+  static void LOKI_C_CALLING_CONVENTION_QUALIFIER DestroySingleton();
 
-    // Protection
-    SingletonHolder();
+  // Protection
+  SingletonHolder();
 
-    // Data
-    typedef
-        typename ThreadingModel<T*, MutexPolicy>::VolatileType PtrInstanceType;
-    static PtrInstanceType pInstance_;
-    static bool destroyed_;
+  // Data
+  typedef
+      typename ThreadingModel<T*, MutexPolicy>::VolatileType PtrInstanceType;
+  static PtrInstanceType pInstance_;
+  static bool destroyed_;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -692,10 +666,10 @@ template <class T, template <class> class CreationPolicy,
           template <class, class> class ThreadingModel, class MutexPolicy>
 inline T& SingletonHolder<T, CreationPolicy, LifetimePolicy, ThreadingModel,
                           MutexPolicy>::Instance() {
-    if (!pInstance_) {
-        MakeInstance();
-    }
-    return *pInstance_;
+  if (!pInstance_) {
+    MakeInstance();
+  }
+  return *pInstance_;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -707,27 +681,27 @@ template <class T, template <class> class CreationPolicy,
           template <class, class> class ThreadingModel, class MutexPolicy>
 void SingletonHolder<T, CreationPolicy, LifetimePolicy, ThreadingModel,
                      MutexPolicy>::MakeInstance() {
-    typename ThreadingModel<SingletonHolder, MutexPolicy>::Lock guard;
-    (void)guard;
+  typename ThreadingModel<SingletonHolder, MutexPolicy>::Lock guard;
+  (void)guard;
 
-    if (!pInstance_) {
-        if (destroyed_) {
-            destroyed_ = false;
-            LifetimePolicy<T>::OnDeadReference();
-        }
-        pInstance_ = CreationPolicy<T>::Create();
-        LifetimePolicy<T>::ScheduleDestruction(pInstance_, &DestroySingleton);
+  if (!pInstance_) {
+    if (destroyed_) {
+      destroyed_ = false;
+      LifetimePolicy<T>::OnDeadReference();
     }
+    pInstance_ = CreationPolicy<T>::Create();
+    LifetimePolicy<T>::ScheduleDestruction(pInstance_, &DestroySingleton);
+  }
 }
 
 template <class T, template <class> class CreationPolicy,
           template <class> class L, template <class, class> class M, class X>
 void LOKI_C_CALLING_CONVENTION_QUALIFIER
 SingletonHolder<T, CreationPolicy, L, M, X>::DestroySingleton() {
-    assert(!destroyed_);
-    CreationPolicy<T>::Destroy(pInstance_);
-    pInstance_ = 0;
-    destroyed_ = true;
+  assert(!destroyed_);
+  CreationPolicy<T>::Destroy(pInstance_);
+  pInstance_ = 0;
+  destroyed_ = true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -748,24 +722,23 @@ SingletonHolder<T, CreationPolicy, L, M, X>::DestroySingleton() {
 #define LOKI_SINGLETON_EXPORT
 #endif
 
-template <class T>
-class LOKI_SINGLETON_EXPORT Singleton {
-   public:
-    static T& Instance();
+template <class T> class LOKI_SINGLETON_EXPORT Singleton {
+public:
+  static T& Instance();
 };
 
-}  // namespace Loki
+} // namespace Loki
 
 /// \def LOKI_SINGLETON_INSTANCE_DEFINITION(SHOLDER)
 /// Convenience macro for the definition of the static Instance member function
 /// Put this macro called with a SingletonHolder typedef into your cpp file.
 
-#define LOKI_SINGLETON_INSTANCE_DEFINITION(SHOLDER)                   \
-    namespace Loki {                                                  \
-    template <>                                                       \
-    SHOLDER::ObjectType& Singleton<SHOLDER::ObjectType>::Instance() { \
-        return SHOLDER::Instance();                                   \
-    }                                                                 \
-    }
+#define LOKI_SINGLETON_INSTANCE_DEFINITION(SHOLDER)                            \
+  namespace Loki {                                                             \
+  template <>                                                                  \
+  SHOLDER::ObjectType& Singleton<SHOLDER::ObjectType>::Instance() {            \
+    return SHOLDER::Instance();                                                \
+  }                                                                            \
+  }
 
-#endif  // end file guardian
+#endif // end file guardian

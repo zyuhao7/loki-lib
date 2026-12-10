@@ -16,354 +16,335 @@
 
 // $Id$
 
-
 // ----------------------------------------------------------------------------
 
 #ifndef LOKI_TEST_LEVEL_MUTEX_THING_H
 #define LOKI_TEST_LEVEL_MUTEX_THING_H
 
-#include <loki/LevelMutex.h>
 #include <loki/Allocator.h>
+#include <loki/LevelMutex.h>
 
 #include <vector>
 
 #if defined(__sparc__)
-    #include <inttypes.h>
+#include <inttypes.h>
 #else
-    #include <stdint.h>
+#include <stdint.h>
 #endif
 
+// ----------------------------------------------------------------------------
+
+void GoToSleep(unsigned int milliSeconds);
 
 // ----------------------------------------------------------------------------
 
-void GoToSleep( unsigned int milliSeconds );
-
-// ----------------------------------------------------------------------------
-
-class ExceptionTossingMutex : public ::Loki::SleepLevelMutex
-{
+class ExceptionTossingMutex : public ::Loki::SleepLevelMutex {
 public:
+  enum ThrowingPolicy { Never, Always, Randomly };
 
-    enum ThrowingPolicy
-    {
-        Never,
-        Always,
-        Randomly
-    };
+  ExceptionTossingMutex(unsigned int level);
 
-    ExceptionTossingMutex( unsigned int level );
+  virtual ~ExceptionTossingMutex(void);
 
-    virtual ~ExceptionTossingMutex( void );
+  virtual ::Loki::MutexErrors::Type Lock(void) volatile;
 
-    virtual ::Loki::MutexErrors::Type Lock( void ) volatile;
+  virtual ::Loki::MutexErrors::Type TryLock(void) volatile;
 
-    virtual ::Loki::MutexErrors::Type TryLock( void ) volatile;
+  virtual ::Loki::MutexErrors::Type Unlock(void) volatile;
 
-    virtual ::Loki::MutexErrors::Type Unlock( void ) volatile;
+  inline ThrowingPolicy GetTossPolicy(void) const { return m_policy; }
 
-    inline ThrowingPolicy GetTossPolicy( void ) const { return m_policy; }
-
-    inline void SetTossPolicy( ThrowingPolicy policy ) { m_policy = policy; }
+  inline void SetTossPolicy(ThrowingPolicy policy) { m_policy = policy; }
 
 private:
+  ExceptionTossingMutex(void);
+  ExceptionTossingMutex(const ExceptionTossingMutex&);
+  ExceptionTossingMutex& operator=(const ExceptionTossingMutex&);
 
-    ExceptionTossingMutex( void );
-    ExceptionTossingMutex( const ExceptionTossingMutex & );
-    ExceptionTossingMutex & operator = ( const ExceptionTossingMutex & );
-
-    ThrowingPolicy m_policy;
+  ThrowingPolicy m_policy;
 };
 
-typedef ::Loki::LevelMutex< ExceptionTossingMutex, 1,
-    ::Loki::JustReturnMutexError, ::Loki::NoMutexWait > ExceptionMutex;
+typedef ::Loki::LevelMutex<ExceptionTossingMutex, 1,
+                           ::Loki::JustReturnMutexError, ::Loki::NoMutexWait>
+    ExceptionMutex;
 
-typedef ::Loki::LevelMutex< ::Loki::SleepLevelMutex, 1,
-    ::Loki::JustReturnMutexError, ::Loki::MutexSleepWaits > SleepMutex;
-
+typedef ::Loki::LevelMutex<::Loki::SleepLevelMutex, 1,
+                           ::Loki::JustReturnMutexError,
+                           ::Loki::MutexSleepWaits>
+    SleepMutex;
 
 // ----------------------------------------------------------------------------
 
-class TestResults
-{
+class TestResults {
 public:
+  static bool Create(unsigned int threadCount);
 
-    static bool Create( unsigned int threadCount );
+  static void Destroy(void);
 
-    static void Destroy( void );
+  inline static TestResults* GetIt(void) { return s_instance; }
 
-    inline static TestResults * GetIt( void ) { return s_instance; }
+  void Reset(unsigned int threadCount);
 
-    void Reset( unsigned int threadCount );
+  void SetResult(uintptr_t threadIndex, unsigned int total, unsigned int fails);
 
-    void SetResult( uintptr_t threadIndex, unsigned int total,
-        unsigned int fails );
-
-    void OutputResults( void );
+  void OutputResults(void);
 
 private:
+  struct TestResult {
+    TestResult(void);
+    TestResult(const TestResult& that);
+    ~TestResult(void);
+    unsigned int m_total;
+    unsigned int m_fails;
+  };
 
-    struct TestResult
-    {
-        TestResult( void );
-        TestResult( const TestResult & that );
-        ~TestResult( void );
-        unsigned int m_total;
-        unsigned int m_fails;
-    };
+  typedef ::std::vector<TestResult, ::Loki::LokiAllocator<TestResult>> Results;
 
-    typedef ::std::vector< TestResult, ::Loki::LokiAllocator< TestResult > > Results;
+  explicit TestResults(unsigned int threadCount);
 
-    explicit TestResults( unsigned int threadCount );
+  ~TestResults(void);
 
-    ~TestResults( void );
+  TestResults(void);
+  TestResults(const TestResults&);
+  TestResults& operator=(const TestResults&);
 
-    TestResults( void );
-    TestResults( const TestResults & );
-    TestResults & operator = ( const TestResults & );
+  static TestResults* s_instance;
 
-    static TestResults * s_instance;
-
-    Results m_results;
+  Results m_results;
 };
 
 // ----------------------------------------------------------------------------
 
-class Thing
-{
+class Thing {
 public:
+  typedef ::std::vector<volatile Thing*> ThingPool;
 
-    typedef ::std::vector< volatile Thing * > ThingPool;
+  static volatile Thing& GetIt(void) { return *s_thing; }
 
-    static volatile Thing & GetIt( void ) { return *s_thing; }
+  static void Init(unsigned int value);
 
-    static void Init( unsigned int value );
+  static void Destroy(void);
 
-    static void Destroy( void );
+  static volatile Thing* GetFromPool(unsigned int index);
 
-    static volatile Thing * GetFromPool( unsigned int index );
+  static bool MakePool(unsigned int count);
 
-    static bool MakePool( unsigned int count );
+  static unsigned int GetPoolSize(void);
 
-    static unsigned int GetPoolSize( void );
+  static void DestroyPool(void);
 
-    static void DestroyPool( void );
+  void Print(uintptr_t value, unsigned int index, unsigned int startSize) const
+      volatile;
 
-    void Print( uintptr_t value, unsigned int index, unsigned int startSize ) const volatile;
+  void Print(uintptr_t value, unsigned int index, unsigned int startSize) const;
 
-    void Print( uintptr_t value, unsigned int index, unsigned int startSize ) const;
+  uintptr_t GetValue(void) const volatile { return m_value; }
 
-    uintptr_t GetValue( void ) const volatile { return m_value; }
+  uintptr_t GetValue(void) const { return m_value; }
 
-    uintptr_t GetValue( void ) const { return m_value; }
+  void SetValue(uintptr_t value) volatile;
 
-    void SetValue( uintptr_t value ) volatile;
+  void SetValue(uintptr_t value) { m_value = value; }
 
-    void SetValue( uintptr_t value ) { m_value = value; }
+  inline volatile SleepMutex& GetMutex(void) volatile { return m_mutex; }
 
-    inline volatile SleepMutex & GetMutex( void ) volatile { return m_mutex; }
-
-    inline const volatile SleepMutex & GetMutex( void ) const volatile { return m_mutex; }
+  inline const volatile SleepMutex& GetMutex(void) const volatile {
+    return m_mutex;
+  }
 
 private:
+  explicit Thing(unsigned int value);
 
-    explicit Thing( unsigned int value );
+  ~Thing(void);
 
-    ~Thing( void );
+  Thing(void);
+  Thing(const Thing&);
+  Thing& operator=(const Thing&);
 
-    Thing( void );
-    Thing( const Thing & );
-    Thing & operator = ( const Thing & );
+  static volatile Thing* s_thing;
 
-    static volatile Thing * s_thing;
+  static ThingPool s_pool;
 
-    static ThingPool s_pool;
+  static TestResults s_results;
 
-    static TestResults s_results;
-
-    mutable volatile SleepMutex m_mutex;
-    uintptr_t m_value;
+  mutable volatile SleepMutex m_mutex;
+  uintptr_t m_value;
 };
 
-typedef ::std::vector< Thing * > UnsafeThingPool;
+typedef ::std::vector<Thing*> UnsafeThingPool;
 
 // ----------------------------------------------------------------------------
 
-template < class Thingy >
-class Unlocker
-{
+template <class Thingy> class Unlocker {
 public:
-    explicit inline Unlocker( volatile Thingy * thing ) : m_thing( thing ) {}
-    inline Unlocker( const Unlocker & that ) : m_thing( that.m_thing )
-    {
-        const_cast< Unlocker & >( that ).m_thing = NULL;
-    }
-    inline ~Unlocker( void ) { Unlock(); }
-    inline void Unlock( void )
-    {
-        if ( NULL != m_thing )
-            m_thing->UnlockHierarchy();
-    }
+  explicit inline Unlocker(volatile Thingy* thing) : m_thing(thing) {}
+  inline Unlocker(const Unlocker& that) : m_thing(that.m_thing) {
+    const_cast<Unlocker&>(that).m_thing = NULL;
+  }
+  inline ~Unlocker(void) { Unlock(); }
+  inline void Unlock(void) {
+    if (NULL != m_thing)
+      m_thing->UnlockHierarchy();
+  }
+
 private:
-    volatile Thingy * m_thing;
+  volatile Thingy* m_thing;
 };
 
 // ----------------------------------------------------------------------------
 
-class LevelThing
-{
+class LevelThing {
 public:
+  typedef Unlocker<LevelThing> MyUnlocker;
 
-    typedef Unlocker< LevelThing > MyUnlocker;
+  static volatile LevelThing* GetFromPool(unsigned int index);
 
-    static volatile LevelThing * GetFromPool( unsigned int index );
+  static bool MakePool(unsigned int count);
 
-    static bool MakePool( unsigned int count );
+  static void DestroyPool(void);
 
-    static void DestroyPool( void );
+  MyUnlocker LockHierarchy(void) volatile;
 
-    MyUnlocker LockHierarchy( void ) volatile;
+  void UnlockHierarchy(void) volatile;
 
-    void UnlockHierarchy( void ) volatile;
+  void SetValue(uintptr_t value) volatile;
 
-    void SetValue( uintptr_t value ) volatile;
+  void SetValue(uintptr_t value);
 
-    void SetValue( uintptr_t value );
+  inline uintptr_t GetValue(void) const volatile { return m_value; }
 
-    inline uintptr_t GetValue( void ) const volatile { return m_value; }
+  inline uintptr_t GetValue(void) const { return m_value; }
 
-    inline uintptr_t GetValue( void ) const { return m_value; }
+  bool DoValuesMatch(uintptr_t value) const volatile;
 
-    bool DoValuesMatch( uintptr_t value ) const volatile;
+  bool DoValuesMatch(uintptr_t value) const;
 
-    bool DoValuesMatch( uintptr_t value ) const;
+  inline volatile ::Loki::LevelMutexInfo& GetMutex(void) volatile {
+    return m_mutex;
+  }
 
-    inline volatile ::Loki::LevelMutexInfo & GetMutex( void ) volatile { return m_mutex; }
-
-    inline const volatile ::Loki::LevelMutexInfo & GetMutex( void ) const volatile { return m_mutex; }
+  inline const volatile ::Loki::LevelMutexInfo& GetMutex(void) const volatile {
+    return m_mutex;
+  }
 
 private:
+  typedef ::std::vector<volatile LevelThing*> LevelThingPool;
 
-    typedef ::std::vector< volatile LevelThing * > LevelThingPool;
+  LevelThing(unsigned int level, unsigned int place);
 
-    LevelThing( unsigned int level, unsigned int place );
+  ~LevelThing(void);
 
-    ~LevelThing( void );
+  LevelThing(void);
+  LevelThing(const LevelThing&);
+  LevelThing& operator=(const LevelThing&);
 
-    LevelThing( void );
-    LevelThing( const LevelThing & );
-    LevelThing & operator = ( const LevelThing & );
+  static LevelThingPool s_pool;
 
-    static LevelThingPool s_pool;
-
-    mutable volatile SleepMutex m_mutex;
-    const unsigned int m_place;
-    uintptr_t m_value;
+  mutable volatile SleepMutex m_mutex;
+  const unsigned int m_place;
+  uintptr_t m_value;
 };
 
 // ----------------------------------------------------------------------------
 
-class SomeThing
-{
+class SomeThing {
 public:
+  SomeThing(unsigned int level, unsigned int place);
 
-    SomeThing( unsigned int level, unsigned int place );
+  ~SomeThing(void);
 
-    ~SomeThing( void );
+  inline unsigned int GetLevel(void) const volatile { return m_level; }
 
-    inline unsigned int GetLevel( void ) const volatile { return m_level; }
+  void SetValue(uintptr_t value) volatile;
 
-    void SetValue( uintptr_t value ) volatile;
+  void SetValue(uintptr_t value);
 
-    void SetValue( uintptr_t value );
+  inline uintptr_t GetValue(void) const volatile { return m_value; }
 
-    inline uintptr_t GetValue( void ) const volatile { return m_value; }
+  inline uintptr_t GetValue(void) const { return m_value; }
 
-    inline uintptr_t GetValue( void ) const { return m_value; }
+  inline volatile ::Loki::LevelMutexInfo& GetMutex(void) volatile {
+    return m_mutex;
+  }
 
-    inline volatile ::Loki::LevelMutexInfo & GetMutex( void ) volatile { return m_mutex; }
-
-    inline const volatile ::Loki::LevelMutexInfo & GetMutex( void ) const volatile { return m_mutex; }
+  inline const volatile ::Loki::LevelMutexInfo& GetMutex(void) const volatile {
+    return m_mutex;
+  }
 
 private:
+  SomeThing(void);
+  SomeThing(const SomeThing&);
+  SomeThing& operator=(const SomeThing&);
 
-    SomeThing( void );
-    SomeThing( const SomeThing & );
-    SomeThing & operator = ( const SomeThing & );
-
-    mutable volatile SleepMutex m_mutex;
-    const unsigned int m_place;
-    const unsigned int m_level;
-    uintptr_t m_value;
+  mutable volatile SleepMutex m_mutex;
+  const unsigned int m_place;
+  const unsigned int m_level;
+  uintptr_t m_value;
 };
 
-typedef ::std::vector< volatile SomeThing * > SomeThingPool;
+typedef ::std::vector<volatile SomeThing*> SomeThingPool;
 
 typedef SomeThingPool::iterator SomeThingPoolIter;
 
 // ----------------------------------------------------------------------------
 
-class ManyThingsPool
-{
+class ManyThingsPool {
 public:
+  explicit ManyThingsPool(unsigned int level, unsigned int count);
 
-    explicit ManyThingsPool( unsigned int level, unsigned int count );
+  ~ManyThingsPool(void);
 
-    ~ManyThingsPool( void );
+  volatile SomeThing* GetFromPool(unsigned int index);
 
-    volatile SomeThing * GetFromPool( unsigned int index );
-
-    unsigned int GetCount( void ) const;
+  unsigned int GetCount(void) const;
 
 private:
+  ManyThingsPool(void);
+  ManyThingsPool(const ManyThingsPool&);
+  ManyThingsPool& operator=(const ManyThingsPool&);
 
-    ManyThingsPool( void );
-    ManyThingsPool( const ManyThingsPool & );
-    ManyThingsPool & operator = ( const ManyThingsPool & );
-
-    SomeThingPool m_pool;
+  SomeThingPool m_pool;
 };
 
 // ----------------------------------------------------------------------------
 
-class MultiLevelPool
-{
+class MultiLevelPool {
 public:
+  static void MakePool(unsigned int count, unsigned int thingCount);
 
-    static void MakePool( unsigned int count, unsigned int thingCount );
+  static void DestroyPool(void);
 
-    static void DestroyPool( void );
+  static ManyThingsPool* GetFromPool(unsigned int index);
 
-    static ManyThingsPool * GetFromPool( unsigned int index );
-
-    static unsigned int GetCount( void );
+  static unsigned int GetCount(void);
 
 private:
+  typedef ::std::vector<ManyThingsPool*> MultiThingPool;
 
-    typedef ::std::vector< ManyThingsPool * > MultiThingPool;
+  ~MultiLevelPool(void);
+  MultiLevelPool(void);
+  MultiLevelPool(const MultiLevelPool&);
+  MultiLevelPool& operator=(const MultiLevelPool&);
 
-    ~MultiLevelPool( void );
-    MultiLevelPool( void );
-    MultiLevelPool( const MultiLevelPool & );
-    MultiLevelPool & operator = ( const MultiLevelPool & );
-
-    static MultiThingPool s_pool;
+  static MultiThingPool s_pool;
 };
 
 // ----------------------------------------------------------------------------
 
-void CheckForMatchingValues( unsigned int & failCount, unsigned int & testCount,
-    uintptr_t value, const SomeThingPool & pool );
+void CheckForMatchingValues(unsigned int& failCount, unsigned int& testCount,
+                            uintptr_t value, const SomeThingPool& pool);
 
-void CheckForMatchingValues( unsigned int & failCount, unsigned int & testCount,
-    uintptr_t value, const SomeThingPool & pool, bool locked );
+void CheckForMatchingValues(unsigned int& failCount, unsigned int& testCount,
+                            uintptr_t value, const SomeThingPool& pool,
+                            bool locked);
 
-void MakePool( SomeThingPool & pool );
+void MakePool(SomeThingPool& pool);
 
-void LockThese( SomeThingPool & pool );
+void LockThese(SomeThingPool& pool);
 
-void UnlockThese( SomeThingPool & pool );
+void UnlockThese(SomeThingPool& pool);
 
-unsigned int CountLockedByThisThread( const SomeThingPool & pool );
+unsigned int CountLockedByThisThread(const SomeThingPool& pool);
 
 // ----------------------------------------------------------------------------
 

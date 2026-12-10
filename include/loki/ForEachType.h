@@ -42,33 +42,32 @@ namespace Loki {
 
 namespace Private {
 // type of recursive function
-template <class TList, class Callable>
-struct ForEachTypeImpl;
+template <class TList, class Callable> struct ForEachTypeImpl;
 
 // Recursion rule
 template <class Head, class Tail, class Callable>
 struct ForEachTypeImpl<Typelist<Head, Tail>, Callable>
     : public ForEachTypeImpl<Tail, Callable> {
-    enum { value = 1 + ForEachTypeImpl<Tail, Callable>::value };
+  enum { value = 1 + ForEachTypeImpl<Tail, Callable>::value };
 
-    ForEachTypeImpl(Callable& callable)
-        : ForEachTypeImpl<Tail, Callable>(callable) {
-        callable.template operator()<value, Head>();
-    }
+  ForEachTypeImpl(Callable& callable)
+      : ForEachTypeImpl<Tail, Callable>(callable) {
+    callable.template operator()<value, Head>();
+  }
 };
 
 // Recursion end
 template <class Head, class Callable>
 struct ForEachTypeImpl<Typelist<Head, NullType>, Callable> {
-   public:
-    enum { value = 0 };
+public:
+  enum { value = 0 };
 
-    ForEachTypeImpl(Callable& callable) {
-        callable.template operator()<value, Head>();
-    }
+  ForEachTypeImpl(Callable& callable) {
+    callable.template operator()<value, Head>();
+  }
 };
 
-}  // namespace Private
+} // namespace Private
 
 struct OrderPolicyForward;
 struct OrderPolicyBackward;
@@ -80,18 +79,18 @@ template <class TList, class Callable>
 struct ForEachType<TList, Callable, OrderPolicyForward>
     : public Private::ForEachTypeImpl<typename TL::Reverse<TList>::Result,
                                       Callable> {
-    ForEachType(Callable& callable)
-        : Private::ForEachTypeImpl<typename TL::Reverse<TList>::Result,
-                                   Callable>(callable) {}
+  ForEachType(Callable& callable)
+      : Private::ForEachTypeImpl<typename TL::Reverse<TList>::Result, Callable>(
+            callable) {}
 };
 
 template <class TList, class Callable>
 struct ForEachType<TList, Callable, OrderPolicyBackward>
     : public Private::ForEachTypeImpl<TList, Callable> {
-    ForEachType(Callable& callable)
-        : Private::ForEachTypeImpl<TList, Callable>(callable) {}
+  ForEachType(Callable& callable)
+      : Private::ForEachTypeImpl<TList, Callable>(callable) {}
 };
 
-}  // namespace Loki
+} // namespace Loki
 
 #endif

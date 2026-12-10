@@ -11,4 +11,4 @@
 
 #include <malloc.h>
 
-#endif  // YASLI_PLATFORM_H_
+#endif // YASLI_PLATFORM_H_

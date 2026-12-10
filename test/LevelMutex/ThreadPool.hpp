@@ -14,168 +14,142 @@
 //
 ////////////////////////////////////////////////////////////////////////////////
 
-
 // ----------------------------------------------------------------------------
 
 #include <vector>
 
 #include <loki/ThreadLocal.h>
 
-
 // ----------------------------------------------------------------------------
 
-typedef void * ( * CallFunction )( void * );
+typedef void* (*CallFunction)(void*);
 
 #include <pthread.h>
 
 #define LokiThread pthread_t
-#define LokiThreadCreate( handle, attr, func, arg ) \
-             pthread_create( handle, attr, func, arg )
-#define LokiThreadJoin( thread ) pthread_join( thread, NULL )
-
+#define LokiThreadCreate(handle, attr, func, arg)                              \
+  pthread_create(handle, attr, func, arg)
+#define LokiThreadJoin(thread) pthread_join(thread, NULL)
 
 class ThreadPool;
 
-class Thread
-{
+class Thread {
 public:
+  enum Status { Dead = 0, Idle, Starting, Active };
 
-    enum Status
-    {
-        Dead = 0,
-        Idle,
-        Starting,
-        Active
-    };
+  inline static volatile Thread* GetCurrentThread(void) { return s_thread; }
 
-    inline static volatile Thread * GetCurrentThread( void )
-    {
-        return s_thread;
-    }
+  bool WaitForThread(void) volatile;
 
-    bool WaitForThread( void ) volatile;
+  inline CallFunction GetFunction(void) const volatile { return m_func; }
 
-    inline CallFunction GetFunction( void ) const volatile { return m_func; }
+  inline void* GetParameter(void) const volatile { return m_parm; }
 
-    inline void * GetParameter( void ) const volatile { return m_parm; }
+  inline Status GetStatus(void) const volatile { return m_status; }
 
-    inline Status GetStatus( void ) const volatile { return m_status; }
+  inline const volatile ThreadPool* GetThreadPool(void) const volatile {
+    return m_owner;
+  }
 
-    inline const volatile ThreadPool * GetThreadPool( void ) const volatile
-    {
-        return m_owner;
-    }
-
-    inline volatile ThreadPool * GetThreadPool( void ) volatile
-    {
-        return m_owner;
-    }
+  inline volatile ThreadPool* GetThreadPool(void) volatile { return m_owner; }
 
 private:
+  friend class ThreadPool;
 
-    friend class ThreadPool;
+  inline static void SetCurrentThread(volatile Thread* thread) {
+    s_thread = thread;
+  }
 
-    inline static void SetCurrentThread( volatile Thread * thread )
-    {
-        s_thread = thread;
-    }
+  explicit Thread(volatile ThreadPool* owner);
 
-    explicit Thread( volatile ThreadPool * owner );
+  Thread(volatile ThreadPool* owner, CallFunction function, void* parm);
 
-    Thread( volatile ThreadPool * owner, CallFunction function, void * parm );
+  ~Thread(void);
 
-    ~Thread( void );
+  /// Default constructor not implemented.
+  Thread(void);
 
-    /// Default constructor not implemented.
-    Thread( void );
+  /// not implemented.
+  Thread(const Thread&);
 
-    /// not implemented.
-    Thread( const Thread & );
+  /// not implemented.
+  Thread& operator=(const Thread&);
 
-    /// not implemented.
-    Thread & operator = ( const Thread & );
+  bool IsValid(const volatile ThreadPool* owner) const volatile;
 
-    bool IsValid( const volatile ThreadPool * owner ) const volatile;
+  static LOKI_THREAD_LOCAL volatile Thread* s_thread;
 
-    static LOKI_THREAD_LOCAL volatile Thread * s_thread;
-
-    LokiThread m_thread;
-    CallFunction m_func;
-    void * m_parm;
-    Status m_status;
-    bool m_stop;
-    volatile ThreadPool * const m_owner;
+  LokiThread m_thread;
+  CallFunction m_func;
+  void* m_parm;
+  Status m_status;
+  bool m_stop;
+  volatile ThreadPool* const m_owner;
 };
 
-class ThreadPool
-{
+class ThreadPool {
 public:
+  explicit ThreadPool(unsigned int threadCount = 0);
 
-    explicit ThreadPool( unsigned int threadCount = 0 );
+  ~ThreadPool(void);
 
-    ~ThreadPool( void );
+  unsigned int Create(unsigned int threadCount) volatile;
 
-    unsigned int Create( unsigned int threadCount ) volatile;
+  volatile Thread* Start(CallFunction function, void* parm) volatile;
 
-    volatile Thread * Start( CallFunction function, void * parm ) volatile;
+  void Join(unsigned int index) const volatile;
 
-    void Join( unsigned int index ) const volatile;
+  void JoinAll(void) const volatile;
 
-    void JoinAll( void ) const volatile;
+  size_t GetCount(void) const volatile;
 
-    size_t GetCount( void ) const volatile;
+  unsigned int GetCount(Thread::Status status) const volatile;
 
-    unsigned int GetCount( Thread::Status status ) const volatile;
+  volatile const Thread* GetThread(unsigned int index) const volatile;
 
-    volatile const Thread * GetThread( unsigned int index ) const volatile;
-
-    inline volatile Thread * GetThread( unsigned int index ) volatile
-    {
-        return const_cast< volatile Thread * >(
-            const_cast< const volatile ThreadPool * >( this )->
-                GetThread( index ) );
-    }
+  inline volatile Thread* GetThread(unsigned int index) volatile {
+    return const_cast<volatile Thread*>(
+        const_cast<const volatile ThreadPool*>(this)->GetThread(index));
+  }
 
 private:
+  /** @class Checker
+   Performs validity check on ThreadPool to insure no class invariants were
+   violated inside any member function.  This class only gets used in debug
+   builds, and any instance of it gets optimized away in a release build.  A
+   checker is created inside many of member functions so that it's destructor
+   gets called when the function exits.
+   */
+  class Checker {
+  public:
+    inline explicit Checker(const volatile ThreadPool* mutex) : m_pool(mutex) {}
+    inline ~Checker(void) { m_pool->IsValid(); }
 
-    /** @class Checker
-     Performs validity check on ThreadPool to insure no class invariants were
-     violated inside any member function.  This class only gets used in debug
-     builds, and any instance of it gets optimized away in a release build.  A
-     checker is created inside many of member functions so that it's destructor
-     gets called when the function exits.
-     */
-    class Checker
-    {
-    public:
-        inline explicit Checker( const volatile ThreadPool * mutex ) :
-            m_pool( mutex ) {}
-        inline ~Checker( void ) { m_pool->IsValid(); }
-    private:
-        Checker( void );
-        Checker( const Checker & );
-        Checker & operator = ( const Checker & );
-        const volatile ThreadPool * m_pool;
-    };
+  private:
+    Checker(void);
+    Checker(const Checker&);
+    Checker& operator=(const Checker&);
+    const volatile ThreadPool* m_pool;
+  };
 
-    /// Copy-constructor is not implemented.
-    ThreadPool( const ThreadPool & );
+  /// Copy-constructor is not implemented.
+  ThreadPool(const ThreadPool&);
 
-    /// Copy-assignment operator is not implemented.
-    ThreadPool & operator = ( const ThreadPool & );
+  /// Copy-assignment operator is not implemented.
+  ThreadPool& operator=(const ThreadPool&);
 
-    static void * TopFunction( void * p );
+  static void* TopFunction(void* p);
 
-    /** Returns true if no class invariant broken, otherwise asserts.  This function
-    only gets called in debug builds.
-     */
-    bool IsValid( void ) const volatile;
+  /** Returns true if no class invariant broken, otherwise asserts.  This
+  function only gets called in debug builds.
+   */
+  bool IsValid(void) const volatile;
 
-    typedef ::std::vector< volatile Thread * > Threads;
-    typedef Threads::iterator ThreadsIter;
-    typedef Threads::const_iterator ThreadsCIter;
+  typedef ::std::vector<volatile Thread*> Threads;
+  typedef Threads::iterator ThreadsIter;
+  typedef Threads::const_iterator ThreadsCIter;
 
-    Threads m_threads;
+  Threads m_threads;
 };
 
 // ----------------------------------------------------------------------------

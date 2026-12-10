@@ -46,23 +46,22 @@ namespace Loki {
 ///   Is the default smart pointer of Pimpl.
 //////////////////////////////////////////
 
-template <class T>
-struct ConstPropPtr {
-    explicit ConstPropPtr(T* p) : ptr_(p) {}
-    ~ConstPropPtr() {
-        delete ptr_;
-        ptr_ = 0;
-    }
-    T* operator->() { return ptr_; }
-    T& operator*() { return *ptr_; }
-    const T* operator->() const { return ptr_; }
-    const T& operator*() const { return *ptr_; }
+template <class T> struct ConstPropPtr {
+  explicit ConstPropPtr(T* p) : ptr_(p) {}
+  ~ConstPropPtr() {
+    delete ptr_;
+    ptr_ = 0;
+  }
+  T* operator->() { return ptr_; }
+  T& operator*() { return *ptr_; }
+  const T* operator->() const { return ptr_; }
+  const T& operator*() const { return *ptr_; }
 
-   private:
-    ConstPropPtr();
-    ConstPropPtr(const ConstPropPtr&);
-    ConstPropPtr& operator=(const ConstPropPtr&);
-    T* ptr_;
+private:
+  ConstPropPtr();
+  ConstPropPtr(const ConstPropPtr&);
+  ConstPropPtr& operator=(const ConstPropPtr&);
+  T* ptr_;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -78,46 +77,44 @@ struct ConstPropPtr {
 ///  see test/Pimpl
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class T, typename Pointer = ConstPropPtr<T> >
-class Pimpl {
-   public:
-    typedef T Impl;
+template <class T, typename Pointer = ConstPropPtr<T>> class Pimpl {
+public:
+  typedef T Impl;
 
-    Pimpl() : ptr_(new T) {}
+  Pimpl() : ptr_(new T) {}
 
-    ~Pimpl() {
-        // Don't compile with incomplete type
-        //
-        // If compilation breaks here make sure
-        // the compiler does not auto-generate the
-        // destructor of the class hosting the pimpl:
-        // - implement the destructor of the class
-        // - don't inline the destructor
-        typedef char T_must_be_defined[sizeof(T) ? 1 : -1];
-    }
+  ~Pimpl() {
+    // Don't compile with incomplete type
+    //
+    // If compilation breaks here make sure
+    // the compiler does not auto-generate the
+    // destructor of the class hosting the pimpl:
+    // - implement the destructor of the class
+    // - don't inline the destructor
+    typedef char T_must_be_defined[sizeof(T) ? 1 : -1];
+  }
 
-    T* operator->() { return ptr_.operator->(); }
+  T* operator->() { return ptr_.operator->(); }
 
-    T& operator*() { return ptr_.operator*(); }
+  T& operator*() { return ptr_.operator*(); }
 
-    const T* operator->() const { return ptr_.operator->(); }
+  const T* operator->() const { return ptr_.operator->(); }
 
-    const T& operator*() const { return ptr_.operator*(); }
+  const T& operator*() const { return ptr_.operator*(); }
 
-    Pointer& wrapped() { return ptr_; }
+  Pointer& wrapped() { return ptr_; }
 
-    const Pointer& wrapped() const { return ptr_; }
+  const Pointer& wrapped() const { return ptr_; }
 
-   private:
-    Pimpl(const Pimpl&);
-    Pimpl& operator=(const Pimpl&);
+private:
+  Pimpl(const Pimpl&);
+  Pimpl& operator=(const Pimpl&);
 
-    Pointer ptr_;
+  Pointer ptr_;
 };
 
-template <class T, typename Pointer = ConstPropPtr<T> >
-struct PimplOwner {
-    Pimpl<T, Pointer> LOKI_INHERITED_PIMPL_NAME;
+template <class T, typename Pointer = ConstPropPtr<T>> struct PimplOwner {
+  Pimpl<T, Pointer> LOKI_INHERITED_PIMPL_NAME;
 };
 
 //////////////////////////////////////////
@@ -128,8 +125,7 @@ struct PimplOwner {
 /// implementations which Pimpl points to.
 //////////////////////////////////////////
 
-template <class T>
-struct ImplOf;
+template <class T> struct ImplOf;
 
 //////////////////////////////////////////
 /// \class  PImplOf
@@ -139,31 +135,29 @@ struct ImplOf;
 /// as implementation structure
 //////////////////////////////////////////
 
-template <class T, template <class> class Ptr = ConstPropPtr>
-struct PimplOf {
-    typedef T Impl;
+template <class T, template <class> class Ptr = ConstPropPtr> struct PimplOf {
+  typedef T Impl;
 
-    // declare pimpl
-    typedef Pimpl<ImplOf<T>, Ptr<ImplOf<T> > > Type;
+  // declare pimpl
+  typedef Pimpl<ImplOf<T>, Ptr<ImplOf<T>>> Type;
 
-    // inherit pimpl
-    typedef PimplOwner<ImplOf<T>, Ptr<ImplOf<T> > > Owner;
+  // inherit pimpl
+  typedef PimplOwner<ImplOf<T>, Ptr<ImplOf<T>>> Owner;
 };
 
-template <class T, class UsedPimpl = typename PimplOf<T>::Type>
-struct RimplOf {
-    typedef typename UsedPimpl::Impl& Type;
+template <class T, class UsedPimpl = typename PimplOf<T>::Type> struct RimplOf {
+  typedef typename UsedPimpl::Impl& Type;
 
-    class Owner {
-        UsedPimpl pimpl;
+  class Owner {
+    UsedPimpl pimpl;
 
-       public:
-        Owner() : LOKI_INHERITED_RIMPL_NAME(*pimpl) {}
+  public:
+    Owner() : LOKI_INHERITED_RIMPL_NAME(*pimpl) {}
 
-        Type LOKI_INHERITED_RIMPL_NAME;
-    };
+    Type LOKI_INHERITED_RIMPL_NAME;
+  };
 };
 
-}  // namespace Loki
+} // namespace Loki
 
-#endif  // end file guardian
+#endif // end file guardian

@@ -32,26 +32,26 @@ namespace Loki {
 // Must be combined with a buffer to work properly (and efficiently)
 
 void write(std::FILE* f, const char* from, const char* to) {
-    assert(from <= to);
-    ::std::fwrite(from, 1, to - from, f);
+  assert(from <= to);
+  ::std::fwrite(from, 1, to - from, f);
 }
 
 // Write to a string
 
 void write(std::string& s, const char* from, const char* to) {
-    assert(from <= to);
-    const size_t addCount = to - from;
-    if (s.capacity() <= s.size() + addCount) {
-        s.reserve(2 * s.size() + addCount);
-    }
-    s.append(from, to);
+  assert(from <= to);
+  const size_t addCount = to - from;
+  if (s.capacity() <= s.size() + addCount) {
+    s.reserve(2 * s.size() + addCount);
+  }
+  s.append(from, to);
 }
 
 // Write to a stream
 
 void write(std::ostream& f, const char* from, const char* to) {
-    assert(from <= to);
-    f.write(from, std::streamsize(to - from));
+  assert(from <= to);
+  f.write(from, std::streamsize(to - from));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -61,91 +61,91 @@ void write(std::ostream& f, const char* from, const char* to) {
 ////////////////////////////////////////////////////////////////////////////////
 
 PrintfState<std::FILE*, char> Printf(const char* format) {
-    ::std::string buffer;
-    const PrintfState< ::std::string&, char> state1(buffer, format);
-    ::std::fwrite(buffer.c_str(), 1, buffer.size(), stdout);
-    ::std::FILE* f = stdout;
-    PrintfState<std::FILE*, char> printState2(
-        state1.ChangeDevice< ::std::FILE*>(f));
-    return printState2;
+  ::std::string buffer;
+  const PrintfState<::std::string&, char> state1(buffer, format);
+  ::std::fwrite(buffer.c_str(), 1, buffer.size(), stdout);
+  ::std::FILE* f = stdout;
+  PrintfState<std::FILE*, char> printState2(
+      state1.ChangeDevice<::std::FILE*>(f));
+  return printState2;
 }
 
 PrintfState<std::FILE*, char> Printf(const std::string& format) {
-    ::std::string buffer;
-    const PrintfState< ::std::string&, char> state1(buffer, format.c_str());
-    ::std::fwrite(buffer.c_str(), 1, buffer.size(), stdout);
-    ::std::FILE* f = stdout;
-    PrintfState<std::FILE*, char> printState2(
-        state1.ChangeDevice< ::std::FILE*>(f));
-    return printState2;
+  ::std::string buffer;
+  const PrintfState<::std::string&, char> state1(buffer, format.c_str());
+  ::std::fwrite(buffer.c_str(), 1, buffer.size(), stdout);
+  ::std::FILE* f = stdout;
+  PrintfState<std::FILE*, char> printState2(
+      state1.ChangeDevice<::std::FILE*>(f));
+  return printState2;
 }
 
 PrintfState<std::FILE*, char> FPrintf(std::FILE* f, const char* format) {
-    ::std::string buffer;
-    const PrintfState< ::std::string&, char> state1(buffer, format);
-    ::std::fwrite(buffer.c_str(), 1, buffer.size(), f);
-    PrintfState<std::FILE*, char> printState2 =
-        state1.ChangeDevice< ::std::FILE*>(f);
-    return printState2;
+  ::std::string buffer;
+  const PrintfState<::std::string&, char> state1(buffer, format);
+  ::std::fwrite(buffer.c_str(), 1, buffer.size(), f);
+  PrintfState<std::FILE*, char> printState2 =
+      state1.ChangeDevice<::std::FILE*>(f);
+  return printState2;
 }
 
 PrintfState<std::FILE*, char> FPrintf(std::FILE* f, const std::string& format) {
-    ::std::string buffer;
-    const PrintfState< ::std::string&, char> state1(buffer, format.c_str());
-    ::std::fwrite(buffer.c_str(), 1, buffer.size(), f);
-    PrintfState<std::FILE*, char> printState2 =
-        state1.ChangeDevice< ::std::FILE*>(f);
-    return printState2;
+  ::std::string buffer;
+  const PrintfState<::std::string&, char> state1(buffer, format.c_str());
+  ::std::fwrite(buffer.c_str(), 1, buffer.size(), f);
+  PrintfState<std::FILE*, char> printState2 =
+      state1.ChangeDevice<::std::FILE*>(f);
+  return printState2;
 }
 
 PrintfState<std::ostream&, char> FPrintf(const char* format) {
-    ::std::string buffer;
-    const PrintfState< ::std::string&, char> state1(buffer, format);
-    ::std::cout << buffer.c_str();
-    PrintfState< ::std::ostream&, char> printState2 =
-        state1.ChangeDevice< ::std::ostream&>(::std::cout);
-    return printState2;
+  ::std::string buffer;
+  const PrintfState<::std::string&, char> state1(buffer, format);
+  ::std::cout << buffer.c_str();
+  PrintfState<::std::ostream&, char> printState2 =
+      state1.ChangeDevice<::std::ostream&>(::std::cout);
+  return printState2;
 }
 
 PrintfState<std::ostream&, char> FPrintf(const std::string& format) {
-    ::std::string buffer;
-    const PrintfState< ::std::string&, char> state1(buffer, format.c_str());
-    ::std::cout << buffer.c_str();
-    PrintfState<std::ostream&, char> printState2 =
-        state1.ChangeDevice< ::std::ostream&>(::std::cout);
-    return printState2;
+  ::std::string buffer;
+  const PrintfState<::std::string&, char> state1(buffer, format.c_str());
+  ::std::cout << buffer.c_str();
+  PrintfState<std::ostream&, char> printState2 =
+      state1.ChangeDevice<::std::ostream&>(::std::cout);
+  return printState2;
 }
 
 PrintfState<std::ostream&, char> FPrintf(std::ostream& f, const char* format) {
-    ::std::string buffer;
-    const PrintfState< ::std::string&, char> state1(buffer, format);
-    f.write(buffer.c_str(), buffer.size());
-    PrintfState< ::std::ostream&, char> printState2 =
-        state1.ChangeDevice< ::std::ostream&>(f);
-    return printState2;
+  ::std::string buffer;
+  const PrintfState<::std::string&, char> state1(buffer, format);
+  f.write(buffer.c_str(), buffer.size());
+  PrintfState<::std::ostream&, char> printState2 =
+      state1.ChangeDevice<::std::ostream&>(f);
+  return printState2;
 }
 
 PrintfState<std::ostream&, char> FPrintf(std::ostream& f,
                                          const std::string& format) {
-    ::std::string buffer;
-    const PrintfState< ::std::string&, char> state1(buffer, format.c_str());
-    f.write(buffer.c_str(), buffer.size());
-    PrintfState<std::ostream&, char> printState2 =
-        state1.ChangeDevice< ::std::ostream&>(f);
-    return printState2;
+  ::std::string buffer;
+  const PrintfState<::std::string&, char> state1(buffer, format.c_str());
+  f.write(buffer.c_str(), buffer.size());
+  PrintfState<std::ostream&, char> printState2 =
+      state1.ChangeDevice<::std::ostream&>(f);
+  return printState2;
 }
 
 PrintfState<std::string&, char> SPrintf(std::string& s, const char* format) {
-    const size_t estimate = ::std::strlen(format) + 128;
-    s.reserve(estimate);
-    return PrintfState<std::string&, char>(s, format);
+  const size_t estimate = ::std::strlen(format) + 128;
+  s.reserve(estimate);
+  return PrintfState<std::string&, char>(s, format);
 }
 
 PrintfState<std::string&, char> SPrintf(std::string& s,
                                         const std::string& format) {
-    const size_t estimate = format.size() + 128;
-    s.reserve(estimate);
-    return PrintfState<std::string&, char>(s, format.c_str());
+  const size_t estimate = format.size() + 128;
+  s.reserve(estimate);
+  return PrintfState<std::string&, char>(s, format.c_str());
 }
 
-}  // end namespace Loki
+} // end namespace Loki

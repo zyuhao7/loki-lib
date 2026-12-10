@@ -1,0 +1,6 @@
+---
+Language: Cpp
+BasedOnStyle: LLVM
+SpacesInAngles: Never
+SpacesInParens: Never
+PointerAlignment: Left

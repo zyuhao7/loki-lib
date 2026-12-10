@@ -51,28 +51,31 @@ OrderedStaticManagerClass::OrderedStaticManagerClass()
 OrderedStaticManagerClass::~OrderedStaticManagerClass() {}
 
 void OrderedStaticManagerClass::createObjects() {
-    for (unsigned int longevity = max_longevity_; longevity >= min_longevity_;
-         longevity--) {
-        for (unsigned int i = 0; i < staticObjects_.size(); i++) {
-            Data cur = staticObjects_.at(i);
-            if (cur.longevity == longevity) ((*cur.object).*cur.creator)();
-        }
+  for (unsigned int longevity = max_longevity_; longevity >= min_longevity_;
+       longevity--) {
+    for (unsigned int i = 0; i < staticObjects_.size(); i++) {
+      Data cur = staticObjects_.at(i);
+      if (cur.longevity == longevity)
+        ((*cur.object).*cur.creator)();
     }
+  }
 }
 
 void OrderedStaticManagerClass::registerObject(unsigned int l,
                                                OrderedStaticCreatorFunc* o,
                                                Creator f) {
-    staticObjects_.push_back(Data(l, o, f));
+  staticObjects_.push_back(Data(l, o, f));
 
-    if (l > max_longevity_) max_longevity_ = l;
-    if (l < min_longevity_) min_longevity_ = l;
+  if (l > max_longevity_)
+    max_longevity_ = l;
+  if (l < min_longevity_)
+    min_longevity_ = l;
 }
 
 OrderedStaticManagerClass::Data::Data(unsigned int l,
                                       OrderedStaticCreatorFunc* o, Creator f)
     : longevity(l), object(o), creator(f) {}
 
-}  // namespace Private
+} // namespace Private
 
-}  // end namespace Loki
+} // end namespace Loki

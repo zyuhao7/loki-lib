@@ -35,11 +35,11 @@
 // ----------------------------------------------------------------------------
 
 #include <assert.h>
-#include <loki/Checker.h>      // Needed to check class invariants.
-#include <loki/ThreadLocal.h>  // Include Loki's form of thread_local declaration.
+#include <loki/Checker.h>     // Needed to check class invariants.
+#include <loki/ThreadLocal.h> // Include Loki's form of thread_local declaration.
 #include <pthread.h>
 #include <time.h>
-#include <unistd.h>  // declares usleep under Linux
+#include <unistd.h> // declares usleep under Linux
 
 #include <exception>
 #include <vector>
@@ -59,46 +59,46 @@ namespace Loki {
 // ----------------------------------------------------------------------------
 
 class MutexErrors {
-   public:
-    /// @enum Type Possible error conditions detected by LevelMutex functions.
-    enum Type {
-        Success = 0,   ///< Operation occurred correctly.
-        NoProblem,     ///< Pre-lock and pre-unlock checks passed.
-        WrongLevel,    ///< All mutexes in container must have same level.
-        LevelTooLow,   ///< Trying to unlock a mutex lower than current level.
-        LevelTooHigh,  ///< Trying to lock a mutex higher than current level.
-        TryFailed,     ///< TryLock call failed to lock mutex.
-        NullMutexPointer,  ///< Container has a NULL pointer in it.
-        DuplicateMutex,    ///< Container must have unique pointers - no
-                           ///< duplicates.
-        EmptyContainer,    ///< Container must have at least 1 pointer in it.
-        AlreadyLocked,  ///< TryLock call failed because mutex already locked.
-        WasntLocked,    ///< Unlock failed because mutex was not even locked.
-        NotRecentLock,  ///< Mutex in container was not recently locked by this
+public:
+  /// @enum Type Possible error conditions detected by LevelMutex functions.
+  enum Type {
+    Success = 0,        ///< Operation occurred correctly.
+    NoProblem,          ///< Pre-lock and pre-unlock checks passed.
+    WrongLevel,         ///< All mutexes in container must have same level.
+    LevelTooLow,        ///< Trying to unlock a mutex lower than current level.
+    LevelTooHigh,       ///< Trying to lock a mutex higher than current level.
+    TryFailed,          ///< TryLock call failed to lock mutex.
+    NullMutexPointer,   ///< Container has a NULL pointer in it.
+    DuplicateMutex,     ///< Container must have unique pointers - no
+                        ///< duplicates.
+    EmptyContainer,     ///< Container must have at least 1 pointer in it.
+    AlreadyLocked,      ///< TryLock call failed because mutex already locked.
+    WasntLocked,        ///< Unlock failed because mutex was not even locked.
+    NotRecentLock,      ///< Mutex in container was not recently locked by this
                         ///< thread.
-        NotLockedByThread,  ///< Can't unlock a mutex not locked by this thread.
-        MultiUnlockFailed,  ///< MultiUnlock can't unlock at least 1 mutex in
-                            ///< container.
-        TimedOut,           ///< Wait time elapsed without locking mutex.
-        TooMuchRecursion,   ///< Tried to relock a PThread mutex which is not
-                            ///< re-entrant.
-        NotInitialized,     ///< Tried to lock a PThread mutex which did not get
-                            ///< setup.
-        AlreadyInitialized,  ///< PThread mutex initialized before ctor called.
-        InvalidAttribute,    ///< PThread mutex improperly initialized.
-        InvalidAddress,    ///< Bad pointer used to initialize a PThread mutex.
-        ExceptionThrown,   ///< Exception caught in mutex operation.
-        InvertedPriority,  ///< Mutex already locked by thread with lower
-                           ///< priority.
-        MayDeadlock,       ///< Locking this mutex may cause a deadlock.
-        NotPrivileged,     ///< Program does not have privilege to initialize
-                           ///< mutexes.
-        NotEnoughMemory,  ///< Program does not have enough memory to initialize
-                          ///< mutex.
-        NotEnoughResources,  ///< Program does not have enough resources to
-                             ///< initialize mutex.
-        OtherError           ///< Unknown error occurred.
-    };
+    NotLockedByThread,  ///< Can't unlock a mutex not locked by this thread.
+    MultiUnlockFailed,  ///< MultiUnlock can't unlock at least 1 mutex in
+                        ///< container.
+    TimedOut,           ///< Wait time elapsed without locking mutex.
+    TooMuchRecursion,   ///< Tried to relock a PThread mutex which is not
+                        ///< re-entrant.
+    NotInitialized,     ///< Tried to lock a PThread mutex which did not get
+                        ///< setup.
+    AlreadyInitialized, ///< PThread mutex initialized before ctor called.
+    InvalidAttribute,   ///< PThread mutex improperly initialized.
+    InvalidAddress,     ///< Bad pointer used to initialize a PThread mutex.
+    ExceptionThrown,    ///< Exception caught in mutex operation.
+    InvertedPriority,   ///< Mutex already locked by thread with lower
+                        ///< priority.
+    MayDeadlock,        ///< Locking this mutex may cause a deadlock.
+    NotPrivileged,      ///< Program does not have privilege to initialize
+                        ///< mutexes.
+    NotEnoughMemory,    ///< Program does not have enough memory to initialize
+                        ///< mutex.
+    NotEnoughResources, ///< Program does not have enough resources to
+                        ///< initialize mutex.
+    OtherError          ///< Unknown error occurred.
+  };
 };
 
 // ----------------------------------------------------------------------------
@@ -135,292 +135,292 @@ class MutexErrors {
  */
 
 class LevelMutexInfo {
-   public:
-    /** This is the default level for a thread that has not locked any mutex.
-     The maximum possible level for a mutex is UnlockedLevel-1, and I doubt any
-     software will ever have a call stack of more than 2^32-2 functions. No
-     mutex may have a level of UnlockedLevel.
-     */
-    static const unsigned int UnlockedLevel = 0xFFFFFFFF;
+public:
+  /** This is the default level for a thread that has not locked any mutex.
+   The maximum possible level for a mutex is UnlockedLevel-1, and I doubt any
+   software will ever have a call stack of more than 2^32-2 functions. No
+   mutex may have a level of UnlockedLevel.
+   */
+  static const unsigned int UnlockedLevel = 0xFFFFFFFF;
 
-    /// Container for locking multiple mutexes at once.
-    typedef ::std::vector<volatile LevelMutexInfo*> MutexContainer;
-    typedef MutexContainer::iterator LevelMutexContainerIter;
-    typedef MutexContainer::const_iterator LevelMutexContainerCIter;
-    typedef MutexContainer::reverse_iterator LevelMutexContainerRIter;
-    typedef MutexContainer::const_reverse_iterator LevelMutexContainerCRIter;
+  /// Container for locking multiple mutexes at once.
+  typedef ::std::vector<volatile LevelMutexInfo*> MutexContainer;
+  typedef MutexContainer::iterator LevelMutexContainerIter;
+  typedef MutexContainer::const_iterator LevelMutexContainerCIter;
+  typedef MutexContainer::reverse_iterator LevelMutexContainerRIter;
+  typedef MutexContainer::const_reverse_iterator LevelMutexContainerCRIter;
 
-    /** Locks several mutexes at once.  Requires O(m + n*n) actions where m is
-     the number of mutexes currently locked by the thread and n is the number of
-     mutexes in the container. This provides strong exception safety. If an
-     exception occurs, any mutexes that were locked during this call will get
-     unlocked.
-     @param mutexes Container of pointers to mutexes.  Container must have at
-      least 1 mutex, all mutexes must have the same level, no NULL pointers, and
-     all mutexes must not exceed the thread's current level.  This sorts the
-     container by address order.
-     @return Enum value indicating success or error.
-     */
-    static MutexErrors::Type MultiLock(MutexContainer& mutexes);
+  /** Locks several mutexes at once.  Requires O(m + n*n) actions where m is
+   the number of mutexes currently locked by the thread and n is the number of
+   mutexes in the container. This provides strong exception safety. If an
+   exception occurs, any mutexes that were locked during this call will get
+   unlocked.
+   @param mutexes Container of pointers to mutexes.  Container must have at
+    least 1 mutex, all mutexes must have the same level, no NULL pointers, and
+   all mutexes must not exceed the thread's current level.  This sorts the
+   container by address order.
+   @return Enum value indicating success or error.
+   */
+  static MutexErrors::Type MultiLock(MutexContainer& mutexes);
 
-    /** Locks several mutexes at once.  Requires O(m + n*n + n*t) actions where
-     m is the number of mutexes currently locked by the thread, n is the number
-     of mutexes in the container, and t is the wait time for each mutex. This
-     provides strong exception safety.  If an exception occurs, any mutexes that
-     were locked during this call will ge unlocked.
-     @param mutexes Container of pointers to mutexes.  Container must have at
-      least 1 mutex, all mutexes must have the same level, no NULL pointers, and
-     all mutexes must not exceed the thread's current level.  This sorts the
-     container by address order.
-     @param milliSeconds Amount of time to wait for each mutex.
-     @return Enum value indicating success or error.
-     */
-    static MutexErrors::Type MultiLock(MutexContainer& mutexes,
-                                       unsigned int milliSeconds);
+  /** Locks several mutexes at once.  Requires O(m + n*n + n*t) actions where
+   m is the number of mutexes currently locked by the thread, n is the number
+   of mutexes in the container, and t is the wait time for each mutex. This
+   provides strong exception safety.  If an exception occurs, any mutexes that
+   were locked during this call will ge unlocked.
+   @param mutexes Container of pointers to mutexes.  Container must have at
+    least 1 mutex, all mutexes must have the same level, no NULL pointers, and
+   all mutexes must not exceed the thread's current level.  This sorts the
+   container by address order.
+   @param milliSeconds Amount of time to wait for each mutex.
+   @return Enum value indicating success or error.
+   */
+  static MutexErrors::Type MultiLock(MutexContainer& mutexes,
+                                     unsigned int milliSeconds);
 
-    /** Unlocks several mutexes at once.  Requires O(m) actions where m is the
-     number of mutexes in the container. This provides strong exception safety.
-     If an exception occurs when unlocking one mutex, other mutexes in the
-     container get unlocked anyway.
-     @param mutexes Container of pointers to mutexes.  Container must have at
-     least 1 mutex, all mutexes must have the same level, no NULL pointers, and
-     all mutexes must be locked by the current thread.  This sorts the container
-     dby address order.
-     @return Enum value indicating success or error.
-     */
-    static MutexErrors::Type MultiUnlock(MutexContainer& mutexes);
+  /** Unlocks several mutexes at once.  Requires O(m) actions where m is the
+   number of mutexes in the container. This provides strong exception safety.
+   If an exception occurs when unlocking one mutex, other mutexes in the
+   container get unlocked anyway.
+   @param mutexes Container of pointers to mutexes.  Container must have at
+   least 1 mutex, all mutexes must have the same level, no NULL pointers, and
+   all mutexes must be locked by the current thread.  This sorts the container
+   dby address order.
+   @return Enum value indicating success or error.
+   */
+  static MutexErrors::Type MultiUnlock(MutexContainer& mutexes);
 
-    /** Gives pointer to most recently locked mutex, or NULL if nothing locked.
-     The pointer is for a const mutex so the mutex can't be modified
-     inappropriately. The pointer is for a volatile mutex so callers can call
-     volatile member functions to get info about the mutex.
-     */
-    static const volatile LevelMutexInfo* GetCurrentMutex(void);
+  /** Gives pointer to most recently locked mutex, or NULL if nothing locked.
+   The pointer is for a const mutex so the mutex can't be modified
+   inappropriately. The pointer is for a volatile mutex so callers can call
+   volatile member functions to get info about the mutex.
+   */
+  static const volatile LevelMutexInfo* GetCurrentMutex(void);
 
-    /// Returns the level of this mutex.
-    inline unsigned int GetLevel(void) const volatile { return m_level; }
+  /// Returns the level of this mutex.
+  inline unsigned int GetLevel(void) const volatile { return m_level; }
 
-    /// Returns true if this mutex was locked at least once.
-    inline bool IsLocked(void) const volatile { return (0 < m_count); }
+  /// Returns true if this mutex was locked at least once.
+  inline bool IsLocked(void) const volatile { return (0 < m_count); }
 
-    /// Returns count of how many times this mutex got locked.
-    inline unsigned int GetLockCount(void) const volatile { return m_count; }
+  /// Returns count of how many times this mutex got locked.
+  inline unsigned int GetLockCount(void) const volatile { return m_count; }
 
-    /// Returns pointer to mutex previously locked by the thread which locked
-    /// this.
-    inline const volatile LevelMutexInfo* GetPrevious(void) const volatile {
-        return m_previous;
-    }
+  /// Returns pointer to mutex previously locked by the thread which locked
+  /// this.
+  inline const volatile LevelMutexInfo* GetPrevious(void) const volatile {
+    return m_previous;
+  }
 
-    /** Tries to lock mutex, and returns immediately if mutex already locked by
-     another thread.  It will return immediately with a value of AlreadyLocked
-     if the mutex was locked by a different thread.  It may throw an exception
-     or assert when errors occur if the ErrorPolicy class implements that
-     behavior.
-     @return An error condition if any occurred, else Success.
-     */
-    virtual MutexErrors::Type TryLock(void) volatile = 0;
+  /** Tries to lock mutex, and returns immediately if mutex already locked by
+   another thread.  It will return immediately with a value of AlreadyLocked
+   if the mutex was locked by a different thread.  It may throw an exception
+   or assert when errors occur if the ErrorPolicy class implements that
+   behavior.
+   @return An error condition if any occurred, else Success.
+   */
+  virtual MutexErrors::Type TryLock(void) volatile = 0;
 
-    /** Blocking call will attempt to lock mutex and wait until it can lock.
-     This may throw an exception if the lock failed or an error occurred - if
-     that is what the error policy specifies.
-     @return An error condition if any occurred, else Success.
-     */
-    virtual MutexErrors::Type Lock(void) volatile = 0;
+  /** Blocking call will attempt to lock mutex and wait until it can lock.
+   This may throw an exception if the lock failed or an error occurred - if
+   that is what the error policy specifies.
+   @return An error condition if any occurred, else Success.
+   */
+  virtual MutexErrors::Type Lock(void) volatile = 0;
 
-    /** Attempts to lock mutex, but only waits for a limited amount of time
-     before it gives up.  Will return quickly if an error occurs before any
-     attempt to lock.  This may throw an exception if the lock failed or an
-     error occurred - if that is what the error policy specifies.
-     @param milliSeconds How long to wait.
-     @return An error condition if any occurred, else Success.
-     */
-    virtual MutexErrors::Type Lock(unsigned int milliSeconds) volatile = 0;
+  /** Attempts to lock mutex, but only waits for a limited amount of time
+   before it gives up.  Will return quickly if an error occurs before any
+   attempt to lock.  This may throw an exception if the lock failed or an
+   error occurred - if that is what the error policy specifies.
+   @param milliSeconds How long to wait.
+   @return An error condition if any occurred, else Success.
+   */
+  virtual MutexErrors::Type Lock(unsigned int milliSeconds) volatile = 0;
 
-    /** Unlocks the mutex, or returns an error condition.  This may throw an
-     exception if the lock failed or an error occurred - if that is what the
-     error policy specifies.
-     @return An error condition if any occurred, else Success.
-     */
-    virtual MutexErrors::Type Unlock(void) volatile = 0;
+  /** Unlocks the mutex, or returns an error condition.  This may throw an
+   exception if the lock failed or an error occurred - if that is what the
+   error policy specifies.
+   @return An error condition if any occurred, else Success.
+   */
+  virtual MutexErrors::Type Unlock(void) volatile = 0;
 
-    /** Returns true if this mutex was locked by current thread, and level is
-     the same as the current thread's level.  Which means this was the most
-     recently locked mutex, or it was locked along with several others of the
-     same level recently.
-     */
-    bool IsRecentLock(void) const volatile;
+  /** Returns true if this mutex was locked by current thread, and level is
+   the same as the current thread's level.  Which means this was the most
+   recently locked mutex, or it was locked along with several others of the
+   same level recently.
+   */
+  bool IsRecentLock(void) const volatile;
 
-    /** Returns true if this mutex was locked within the last count mutexes.
-     @param count How many recent mutexes to look through to find this mutex.
-     */
-    bool IsRecentLock(std::size_t count) const volatile;
+  /** Returns true if this mutex was locked within the last count mutexes.
+   @param count How many recent mutexes to look through to find this mutex.
+   */
+  bool IsRecentLock(std::size_t count) const volatile;
 
-    /// Returns true if this was locked by current thread.
-    bool IsLockedByCurrentThread(void) const volatile;
+  /// Returns true if this was locked by current thread.
+  bool IsLockedByCurrentThread(void) const volatile;
 
-    /// Returns true if this was locked by another thread.
-    bool IsLockedByAnotherThread(void) const volatile;
+  /// Returns true if this was locked by another thread.
+  bool IsLockedByAnotherThread(void) const volatile;
 
-   protected:
-    /// @class Memento Stores content of LevelMutexInfo so CheckFor can check
-    /// invariants.
-    class Memento {
-       public:
-        explicit Memento(const LevelMutexInfo& mutex);
+protected:
+  /// @class Memento Stores content of LevelMutexInfo so CheckFor can check
+  /// invariants.
+  class Memento {
+  public:
+    explicit Memento(const LevelMutexInfo& mutex);
 
-        bool operator==(const LevelMutexInfo& mutex) const;
+    bool operator==(const LevelMutexInfo& mutex) const;
 
-       private:
-        /// Copy-assignment operator is not implemented.
-        Memento& operator=(const Memento&);
-
-        /// Level of this mutex.
-        const unsigned int m_level;
-
-        /// How many times this mutex got locked.
-        const unsigned int m_count;
-
-        /// Pointer to mutex locked before this one.
-        const volatile LevelMutexInfo* const m_previous;
-
-        /// True if mutex was locked when Memento was constructed.
-        const bool m_locked;
-    };
-
-    /** @note CheckFor performs validity checking in many functions to determine
-     if the code violated any invariants, if any content changed, or if the
-     function threw an exception. The checkers only get used in debug builds,
-     and get optimized away in release builds.
-     */
-    typedef ::Loki::CheckFor<const LevelMutexInfo, Memento> CheckFor;
-
-    /** @class MutexUndoer
-     Undoes actions by MultiLock if an exception occurs.  It keeps track of
-     which mutexes in a container got locked, and if an exception occurs, then
-     the destructor unlocks them.  If MultiLock succeeds, then it cancels the
-     undoer so nothing gets unlocked inadvertently.
-     */
-    class MutexUndoer {
-       public:
-        explicit MutexUndoer(MutexContainer& mutexes);
-        ~MutexUndoer(void);
-        void SetPlace(LevelMutexContainerIter& here);
-        void Cancel(void);
-
-       private:
-        MutexUndoer(void);
-        MutexUndoer(const MutexUndoer&);
-        MutexUndoer& operator=(const MutexUndoer&);
-
-        MutexContainer& m_mutexes;
-        LevelMutexContainerIter m_here;
-    };
-
-    /** Returns true if linked-list of locked mutexes in this thread is valid.
-     Which means the list has no loops, and each previous mutex on the list has
-     a higher or same level as the current mutex.  Called by IsValid.
-     */
-    static bool IsValidList(void);
-
-    /** This is the only available constructor, and it forces any derived class
-     to set a level for each mutex.
-     */
-    explicit LevelMutexInfo(unsigned int level);
-
-    /// The destructor only gets called by the derived class.
-    virtual ~LevelMutexInfo(void);
-
-    MutexErrors::Type PreLockCheck(bool forTryLock) volatile;
-
-    MutexErrors::Type PreUnlockCheck(void) volatile;
-
-    /** This gets called after each call to DoLock and DoTryLock to make sure
-     the data members in this object get set correctly.
-     */
-    void PostLock(void) volatile;
-
-    /// Gets called just before an attempt to unlock a mutex.
-    void PreUnlock(void) volatile;
-
-    /// Called to relock a mutex already locked by the current thread.
-    void IncrementCount(void) volatile;
-
-    /// Called to unlock a mutex locked multiple times by the current thread.
-    void DecrementCount(void) volatile;
-
-    /** Returns true if no class invariant broken, otherwise asserts.  This
-    function only gets called in debug builds.
-     */
-    bool IsValid(void) const volatile;
-
-    /** Returns true if no class invariant broken, otherwise asserts.  This
-    function only gets called in debug builds.
-     */
-    bool IsValid2(void) const;
-
-    /// Returns true if all pre-conditions for PostLock function are valid.
-    bool PostLockValidator(void) const;
-
-    /// Returns true if all pre-conditions for PreUnlock function are valid.
-    bool PreUnlockValidator(void) const;
-
-   private:
-    /// Copy constructor is not implemented.
-    LevelMutexInfo(const LevelMutexInfo&);
+  private:
     /// Copy-assignment operator is not implemented.
-    LevelMutexInfo& operator=(const LevelMutexInfo&);
-
-    /** Called only by MultiLock & MultiUnlock to pass a result through an
-     error checking policy.
-     @param result What error condition to check.
-     @return Result or assertion or an exception - depending on error policy.
-     */
-    virtual MutexErrors::Type DoErrorCheck(MutexErrors::Type result) const
-        volatile = 0;
-
-    /// Called only by MultiLock to Lock each particular mutex within a
-    /// container.
-    virtual MutexErrors::Type LockThis(void) volatile = 0;
-
-    /** Called only by MultiLock to lock each particular mutex within a
-     container.
-     @param milliSeconds How much time to wait before giving up on locking a
-     mutex.
-     */
-    virtual MutexErrors::Type LockThis(unsigned int milliSeconds) volatile = 0;
-
-    /// Called only by MultiUnlock to unlock each particular mutex within a
-    /// container.
-    virtual MutexErrors::Type UnlockThis(void) volatile = 0;
-
-    void PostLock(void);
-
-    /** The actual implementation of IsLockedByCurrentThread. This does not do
-     any invariant checking because the functions which call it already have.
-     */
-    bool IsLockedByCurrentThreadImpl(void) const volatile;
-
-    bool IsLockedByCurrentThreadImpl(void) const;
-
-    /** Does just the opposite of IsLockedByCurrentThread. Called as a
-    post-condition check by another function.
-     */
-    bool IsNotLockedByCurrentThread(void) const volatile;
-
-    bool IsNotLockedByCurrentThread(void) const;
-
-    /// Pointer to singly-linked list of mutexes locked by the current thread.
-    static LOKI_THREAD_LOCAL volatile LevelMutexInfo* s_currentMutex;
+    Memento& operator=(const Memento&);
 
     /// Level of this mutex.
     const unsigned int m_level;
 
     /// How many times this mutex got locked.
-    unsigned int m_count;
+    const unsigned int m_count;
 
     /// Pointer to mutex locked before this one.
-    volatile LevelMutexInfo* m_previous;
+    const volatile LevelMutexInfo* const m_previous;
+
+    /// True if mutex was locked when Memento was constructed.
+    const bool m_locked;
+  };
+
+  /** @note CheckFor performs validity checking in many functions to determine
+   if the code violated any invariants, if any content changed, or if the
+   function threw an exception. The checkers only get used in debug builds,
+   and get optimized away in release builds.
+   */
+  typedef ::Loki::CheckFor<const LevelMutexInfo, Memento> CheckFor;
+
+  /** @class MutexUndoer
+   Undoes actions by MultiLock if an exception occurs.  It keeps track of
+   which mutexes in a container got locked, and if an exception occurs, then
+   the destructor unlocks them.  If MultiLock succeeds, then it cancels the
+   undoer so nothing gets unlocked inadvertently.
+   */
+  class MutexUndoer {
+  public:
+    explicit MutexUndoer(MutexContainer& mutexes);
+    ~MutexUndoer(void);
+    void SetPlace(LevelMutexContainerIter& here);
+    void Cancel(void);
+
+  private:
+    MutexUndoer(void);
+    MutexUndoer(const MutexUndoer&);
+    MutexUndoer& operator=(const MutexUndoer&);
+
+    MutexContainer& m_mutexes;
+    LevelMutexContainerIter m_here;
+  };
+
+  /** Returns true if linked-list of locked mutexes in this thread is valid.
+   Which means the list has no loops, and each previous mutex on the list has
+   a higher or same level as the current mutex.  Called by IsValid.
+   */
+  static bool IsValidList(void);
+
+  /** This is the only available constructor, and it forces any derived class
+   to set a level for each mutex.
+   */
+  explicit LevelMutexInfo(unsigned int level);
+
+  /// The destructor only gets called by the derived class.
+  virtual ~LevelMutexInfo(void);
+
+  MutexErrors::Type PreLockCheck(bool forTryLock) volatile;
+
+  MutexErrors::Type PreUnlockCheck(void) volatile;
+
+  /** This gets called after each call to DoLock and DoTryLock to make sure
+   the data members in this object get set correctly.
+   */
+  void PostLock(void) volatile;
+
+  /// Gets called just before an attempt to unlock a mutex.
+  void PreUnlock(void) volatile;
+
+  /// Called to relock a mutex already locked by the current thread.
+  void IncrementCount(void) volatile;
+
+  /// Called to unlock a mutex locked multiple times by the current thread.
+  void DecrementCount(void) volatile;
+
+  /** Returns true if no class invariant broken, otherwise asserts.  This
+  function only gets called in debug builds.
+   */
+  bool IsValid(void) const volatile;
+
+  /** Returns true if no class invariant broken, otherwise asserts.  This
+  function only gets called in debug builds.
+   */
+  bool IsValid2(void) const;
+
+  /// Returns true if all pre-conditions for PostLock function are valid.
+  bool PostLockValidator(void) const;
+
+  /// Returns true if all pre-conditions for PreUnlock function are valid.
+  bool PreUnlockValidator(void) const;
+
+private:
+  /// Copy constructor is not implemented.
+  LevelMutexInfo(const LevelMutexInfo&);
+  /// Copy-assignment operator is not implemented.
+  LevelMutexInfo& operator=(const LevelMutexInfo&);
+
+  /** Called only by MultiLock & MultiUnlock to pass a result through an
+   error checking policy.
+   @param result What error condition to check.
+   @return Result or assertion or an exception - depending on error policy.
+   */
+  virtual MutexErrors::Type DoErrorCheck(MutexErrors::Type result) const
+      volatile = 0;
+
+  /// Called only by MultiLock to Lock each particular mutex within a
+  /// container.
+  virtual MutexErrors::Type LockThis(void) volatile = 0;
+
+  /** Called only by MultiLock to lock each particular mutex within a
+   container.
+   @param milliSeconds How much time to wait before giving up on locking a
+   mutex.
+   */
+  virtual MutexErrors::Type LockThis(unsigned int milliSeconds) volatile = 0;
+
+  /// Called only by MultiUnlock to unlock each particular mutex within a
+  /// container.
+  virtual MutexErrors::Type UnlockThis(void) volatile = 0;
+
+  void PostLock(void);
+
+  /** The actual implementation of IsLockedByCurrentThread. This does not do
+   any invariant checking because the functions which call it already have.
+   */
+  bool IsLockedByCurrentThreadImpl(void) const volatile;
+
+  bool IsLockedByCurrentThreadImpl(void) const;
+
+  /** Does just the opposite of IsLockedByCurrentThread. Called as a
+  post-condition check by another function.
+   */
+  bool IsNotLockedByCurrentThread(void) const volatile;
+
+  bool IsNotLockedByCurrentThread(void) const;
+
+  /// Pointer to singly-linked list of mutexes locked by the current thread.
+  static LOKI_THREAD_LOCAL volatile LevelMutexInfo* s_currentMutex;
+
+  /// Level of this mutex.
+  const unsigned int m_level;
+
+  /// How many times this mutex got locked.
+  unsigned int m_count;
+
+  /// Pointer to mutex locked before this one.
+  volatile LevelMutexInfo* m_previous;
 };
 
 // ----------------------------------------------------------------------------
@@ -431,9 +431,9 @@ class LevelMutexInfo {
  to get through.  Useful for release builds.
  */
 class ThrowOnAnyMutexError {
-   public:
-    static MutexErrors::Type CheckError(MutexErrors::Type error,
-                                        unsigned int level);
+public:
+  static MutexErrors::Type CheckError(MutexErrors::Type error,
+                                      unsigned int level);
 };
 
 // ----------------------------------------------------------------------------
@@ -444,9 +444,9 @@ class ThrowOnAnyMutexError {
  returns the error result.  Useful for release builds.
  */
 class ThrowOnBadDesignMutexError {
-   public:
-    static MutexErrors::Type CheckError(MutexErrors::Type error,
-                                        unsigned int level);
+public:
+  static MutexErrors::Type CheckError(MutexErrors::Type error,
+                                      unsigned int level);
 };
 
 // ----------------------------------------------------------------------------
@@ -457,14 +457,14 @@ class ThrowOnBadDesignMutexError {
  Useful for testing mutexes in debug builds.
  */
 class AssertAnyMutexError {
-   public:
-    static inline MutexErrors::Type CheckError(MutexErrors::Type error,
-                                               unsigned int level) {
-        (void)level;
-        assert((error == MutexErrors::Success) ||
-               (error == MutexErrors::NoProblem));
-        return error;
-    }
+public:
+  static inline MutexErrors::Type CheckError(MutexErrors::Type error,
+                                             unsigned int level) {
+    (void)level;
+    assert((error == MutexErrors::Success) ||
+           (error == MutexErrors::NoProblem));
+    return error;
+  }
 };
 
 // ----------------------------------------------------------------------------
@@ -475,14 +475,14 @@ class AssertAnyMutexError {
  returns the error result.  Useful for testing mutexes in debug builds.
  */
 class AssertBadDesignMutexError {
-   public:
-    static inline MutexErrors::Type CheckError(MutexErrors::Type error,
-                                               unsigned int level) {
-        (void)level;
-        assert((error != MutexErrors::LevelTooHigh) &&
-               (error != MutexErrors::LevelTooLow));
-        return error;
-    }
+public:
+  static inline MutexErrors::Type CheckError(MutexErrors::Type error,
+                                             unsigned int level) {
+    (void)level;
+    assert((error != MutexErrors::LevelTooHigh) &&
+           (error != MutexErrors::LevelTooLow));
+    return error;
+  }
 };
 
 // ----------------------------------------------------------------------------
@@ -493,12 +493,12 @@ class AssertBadDesignMutexError {
  mutex policies.
  */
 class JustReturnMutexError {
-   public:
-    static inline MutexErrors::Type CheckError(MutexErrors::Type error,
-                                               unsigned int level) {
-        (void)level;
-        return error;
-    }
+public:
+  static inline MutexErrors::Type CheckError(MutexErrors::Type error,
+                                             unsigned int level) {
+    (void)level;
+    return error;
+  }
 };
 
 // ----------------------------------------------------------------------------
@@ -508,8 +508,8 @@ class JustReturnMutexError {
  all wait loops into spin loops.  Useful for low-level mutexes.
  */
 class NoMutexWait {
-   public:
-    static inline void Wait(void) {}
+public:
+  static inline void Wait(void) {}
 };
 
 // ----------------------------------------------------------------------------
@@ -519,9 +519,9 @@ class NoMutexWait {
  consume idle CPU cycles.  Useful for high-level mutexes.
  */
 class MutexSleepWaits {
-   public:
-    static void Wait(void);
-    static unsigned int sleepTime;
+public:
+  static void Wait(void);
+  static unsigned int sleepTime;
 };
 
 // ----------------------------------------------------------------------------
@@ -536,34 +536,34 @@ class MutexSleepWaits {
  SleepLevelMutex instead.
  */
 class SpinLevelMutex {
-   public:
-    /// Constructs a spin-level mutex.
-    explicit SpinLevelMutex(unsigned int level);
+public:
+  /// Constructs a spin-level mutex.
+  explicit SpinLevelMutex(unsigned int level);
 
-    /// Destructs the mutex.
-    virtual ~SpinLevelMutex(void);
+  /// Destructs the mutex.
+  virtual ~SpinLevelMutex(void);
 
-    virtual MutexErrors::Type Lock(void) volatile;
+  virtual MutexErrors::Type Lock(void) volatile;
 
-    virtual MutexErrors::Type TryLock(void) volatile;
+  virtual MutexErrors::Type TryLock(void) volatile;
 
-    virtual MutexErrors::Type Unlock(void) volatile;
+  virtual MutexErrors::Type Unlock(void) volatile;
 
-    inline unsigned int GetLevel(void) const volatile { return m_level; }
+  inline unsigned int GetLevel(void) const volatile { return m_level; }
 
-   private:
-    /// Copy constructor is not implemented.
-    SpinLevelMutex(const SpinLevelMutex&);
-    /// Copy-assignment operator is not implemented.
-    SpinLevelMutex& operator=(const SpinLevelMutex&);
+private:
+  /// Copy constructor is not implemented.
+  SpinLevelMutex(const SpinLevelMutex&);
+  /// Copy-assignment operator is not implemented.
+  SpinLevelMutex& operator=(const SpinLevelMutex&);
 
-    /// The actual mutex.
-    pthread_mutex_t m_mutex;
+  /// The actual mutex.
+  pthread_mutex_t m_mutex;
 
-    /// Keep a copy of the mutex level around for error reporting.
-    const unsigned int m_level;
+  /// Keep a copy of the mutex level around for error reporting.
+  const unsigned int m_level;
 
-};  // end class SpinLevelMutex
+}; // end class SpinLevelMutex
 
 // ----------------------------------------------------------------------------
 
@@ -583,43 +583,42 @@ class SpinLevelMutex {
  and the amount of time it should sleep if an attempt to lock a function fails.
  */
 class SleepLevelMutex : public SpinLevelMutex {
-   public:
-    /** Constructs a levelized mutex that puts threads to sleep while they wait
-     for another thread to unlock the mutex.
-     @param level Level of this mutex.
-     */
-    explicit SleepLevelMutex(unsigned int level);
+public:
+  /** Constructs a levelized mutex that puts threads to sleep while they wait
+   for another thread to unlock the mutex.
+   @param level Level of this mutex.
+   */
+  explicit SleepLevelMutex(unsigned int level);
 
-    SleepLevelMutex(unsigned int level, unsigned int sleepTime);
+  SleepLevelMutex(unsigned int level, unsigned int sleepTime);
 
-    /// Destructs the mutex.
-    virtual ~SleepLevelMutex(void);
+  /// Destructs the mutex.
+  virtual ~SleepLevelMutex(void);
 
-    inline unsigned int GetSleepTime(void) const volatile {
-        return m_sleepTime;
-    }
+  inline unsigned int GetSleepTime(void) const volatile { return m_sleepTime; }
 
-    inline void SetSleepTime(unsigned int sleepTime) volatile {
-        if (0 != sleepTime) m_sleepTime = sleepTime;
-    }
+  inline void SetSleepTime(unsigned int sleepTime) volatile {
+    if (0 != sleepTime)
+      m_sleepTime = sleepTime;
+  }
 
-    /** Attempts to lock a mutex, and if it fails, then sleeps for a while
-     before attempting again.
-     */
-    virtual MutexErrors::Type Lock(void) volatile;
+  /** Attempts to lock a mutex, and if it fails, then sleeps for a while
+   before attempting again.
+   */
+  virtual MutexErrors::Type Lock(void) volatile;
 
-   private:
-    /// Default constructor is not implemented.
-    SleepLevelMutex(void);
-    /// Copy constructor is not implemented.
-    SleepLevelMutex(const SleepLevelMutex&);
-    /// Copy-assignment operator is not implemented.
-    SleepLevelMutex& operator=(const SleepLevelMutex&);
+private:
+  /// Default constructor is not implemented.
+  SleepLevelMutex(void);
+  /// Copy constructor is not implemented.
+  SleepLevelMutex(const SleepLevelMutex&);
+  /// Copy-assignment operator is not implemented.
+  SleepLevelMutex& operator=(const SleepLevelMutex&);
 
-    /// How many milli-seconds to sleep before trying to lock mutex again.
-    unsigned int m_sleepTime;
+  /// How many milli-seconds to sleep before trying to lock mutex again.
+  unsigned int m_sleepTime;
 
-};  // end class SleepLevelMutex
+}; // end class SleepLevelMutex
 
 // ----------------------------------------------------------------------------
 
@@ -733,217 +732,217 @@ template <class MutexPolicy, unsigned int DefaultLevel,
           class ErrorPolicy = ::Loki::ThrowOnBadDesignMutexError,
           class WaitPolicy = ::Loki::NoMutexWait>
 class LevelMutex : public LevelMutexInfo {
-   public:
-    typedef ErrorPolicy EP;
-    typedef WaitPolicy WP;
-    typedef MutexPolicy MP;
+public:
+  typedef ErrorPolicy EP;
+  typedef WaitPolicy WP;
+  typedef MutexPolicy MP;
 
-    /** This constructor allows callers to replace the default level with
-     another value.  It also acts as the default constructor for existing code
-     which uses default construction for mutexes.  This is the only time the
-     DefaultLevel template parameter gets used.
-     */
-    explicit LevelMutex(unsigned int level = DefaultLevel)
-        : LevelMutexInfo(level), m_mutex(level) {
-        assert(IsValid());
-    }
+  /** This constructor allows callers to replace the default level with
+   another value.  It also acts as the default constructor for existing code
+   which uses default construction for mutexes.  This is the only time the
+   DefaultLevel template parameter gets used.
+   */
+  explicit LevelMutex(unsigned int level = DefaultLevel)
+      : LevelMutexInfo(level), m_mutex(level) {
+    assert(IsValid());
+  }
 
-    /// The destructor.
-    ~LevelMutex(void) { assert(IsValid()); }
+  /// The destructor.
+  ~LevelMutex(void) { assert(IsValid()); }
 
-    /** These functions allow callers to access the mutex in case they need to
-     modify specific values in the MutexPolicy (e.g. - sleep time, functors to
-     call as tasks, etc...)  There is one function for every combination of
-     const and volatile qualifiers so callers get a reference to a MutexPolicy
-     with the proper qualifiers.
-     */
-    inline const volatile MutexPolicy& GetMutexPolicy(void) const volatile {
-        return m_mutex;
-    }
-    inline volatile MutexPolicy& GetMutexPolicy(void) volatile {
-        return m_mutex;
-    }
-    inline const MutexPolicy& GetMutexPolicy(void) const { return m_mutex; }
-    inline MutexPolicy& GetMutexPolicy(void) { return m_mutex; }
+  /** These functions allow callers to access the mutex in case they need to
+   modify specific values in the MutexPolicy (e.g. - sleep time, functors to
+   call as tasks, etc...)  There is one function for every combination of
+   const and volatile qualifiers so callers get a reference to a MutexPolicy
+   with the proper qualifiers.
+   */
+  inline const volatile MutexPolicy& GetMutexPolicy(void) const volatile {
+    return m_mutex;
+  }
+  inline volatile MutexPolicy& GetMutexPolicy(void) volatile { return m_mutex; }
+  inline const MutexPolicy& GetMutexPolicy(void) const { return m_mutex; }
+  inline MutexPolicy& GetMutexPolicy(void) { return m_mutex; }
 
-    virtual MutexErrors::Type TryLock(void) volatile {
-        LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
-                              (void)checker;)
+  virtual MutexErrors::Type TryLock(void) volatile {
+    LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
+                          (void)checker;)
 
-        MutexErrors::Type result = LevelMutexInfo::PreLockCheck(true);
-        if (MutexErrors::Success == result)
-            return MutexErrors::Success;
-        else if (MutexErrors::AlreadyLocked == result)
-            return result;
-        else if (MutexErrors::NoProblem != result)
-            return EP::CheckError(result, GetLevel());
+    MutexErrors::Type result = LevelMutexInfo::PreLockCheck(true);
+    if (MutexErrors::Success == result)
+      return MutexErrors::Success;
+    else if (MutexErrors::AlreadyLocked == result)
+      return result;
+    else if (MutexErrors::NoProblem != result)
+      return EP::CheckError(result, GetLevel());
 
-        assert(0 == LevelMutexInfo::GetLockCount());
-        result = m_mutex.TryLock();
-        if (MutexErrors::Success != result)
-            return EP::CheckError(result, GetLevel());
-        LevelMutexInfo::PostLock();
+    assert(0 == LevelMutexInfo::GetLockCount());
+    result = m_mutex.TryLock();
+    if (MutexErrors::Success != result)
+      return EP::CheckError(result, GetLevel());
+    LevelMutexInfo::PostLock();
 
-        return MutexErrors::Success;
-    }
+    return MutexErrors::Success;
+  }
 
-    virtual MutexErrors::Type Lock(void) volatile {
-        LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
-                              (void)checker;)
+  virtual MutexErrors::Type Lock(void) volatile {
+    LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
+                          (void)checker;)
 
-        MutexErrors::Type result = LevelMutexInfo::PreLockCheck(false);
-        if (MutexErrors::Success == result)
-            return MutexErrors::Success;
-        else if (MutexErrors::NoProblem != result)
-            return EP::CheckError(result, GetLevel());
+    MutexErrors::Type result = LevelMutexInfo::PreLockCheck(false);
+    if (MutexErrors::Success == result)
+      return MutexErrors::Success;
+    else if (MutexErrors::NoProblem != result)
+      return EP::CheckError(result, GetLevel());
 
-        assert(!LevelMutexInfo::IsLockedByCurrentThread());
-        result = m_mutex.Lock();
-        if (MutexErrors::Success != result)
-            return EP::CheckError(result, GetLevel());
+    assert(!LevelMutexInfo::IsLockedByCurrentThread());
+    result = m_mutex.Lock();
+    if (MutexErrors::Success != result)
+      return EP::CheckError(result, GetLevel());
+    PostLock();
+
+    return MutexErrors::Success;
+  }
+
+  virtual MutexErrors::Type Lock(unsigned int milliSeconds) volatile {
+    LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
+                          (void)checker;)
+
+    MutexErrors::Type result = LevelMutexInfo::PreLockCheck(false);
+    if (MutexErrors::Success == result)
+      return MutexErrors::Success;
+    else if (MutexErrors::NoProblem != result)
+      return EP::CheckError(result, GetLevel());
+
+    assert(!LevelMutexInfo::IsLockedByCurrentThread());
+    clock_t timeOut = clock() + milliSeconds;
+    while (clock() < timeOut) {
+      WP::Wait();
+      result = m_mutex.TryLock();
+      switch (result) {
+      case MutexErrors::Success: {
         PostLock();
-
         return MutexErrors::Success;
-    }
-
-    virtual MutexErrors::Type Lock(unsigned int milliSeconds) volatile {
-        LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
-                              (void)checker;)
-
-        MutexErrors::Type result = LevelMutexInfo::PreLockCheck(false);
-        if (MutexErrors::Success == result)
-            return MutexErrors::Success;
-        else if (MutexErrors::NoProblem != result)
-            return EP::CheckError(result, GetLevel());
-
-        assert(!LevelMutexInfo::IsLockedByCurrentThread());
-        clock_t timeOut = clock() + milliSeconds;
-        while (clock() < timeOut) {
-            WP::Wait();
-            result = m_mutex.TryLock();
-            switch (result) {
-                case MutexErrors::Success: {
-                    PostLock();
-                    return MutexErrors::Success;
-                }
-                case MutexErrors::AlreadyLocked:
-                    return MutexErrors::AlreadyLocked;
-                case MutexErrors::TryFailed:
-                    break;
-                default:
-                    return EP::CheckError(result, GetLevel());
-            }
-        }
-
-        return MutexErrors::TimedOut;
-    }
-
-    virtual MutexErrors::Type Unlock(void) volatile {
-        LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
-                              (void)checker;)
-
-        MutexErrors::Type result = LevelMutexInfo::PreUnlockCheck();
-        if (MutexErrors::Success == result)
-            return MutexErrors::Success;
-        else if (MutexErrors::NoProblem != result)
-            return EP::CheckError(result, GetLevel());
-
-        LevelMutexInfo::PreUnlock();
-        result = MutexErrors::OtherError;
-        try {
-            result = m_mutex.Unlock();
-            if (MutexErrors::Success != result) PostLock();
-        } catch (...) {
-            PostLock();
-            result = MutexErrors::ExceptionThrown;
-        }
-
-        return result;
-    }
-
-   private:
-    /// Copy constructor is not implemented since mutexes don't get copied.
-    LevelMutex(const LevelMutex&);
-    /// Copy-assignment operator is not implemented since mutexes don't get
-    /// copied.
-    LevelMutex& operator=(const LevelMutex&);
-
-    virtual MutexErrors::Type DoErrorCheck(MutexErrors::Type result) const
-        volatile {
+      }
+      case MutexErrors::AlreadyLocked:
+        return MutexErrors::AlreadyLocked;
+      case MutexErrors::TryFailed:
+        break;
+      default:
         return EP::CheckError(result, GetLevel());
+      }
     }
 
-    /** Called only by MultiLock to lock each particular mutex within a
-     container. This does not do pre-lock error checking since MultiLock does
-     that.  Since this skips the error checking, that means that callers of
-     LevelMutex should not call this function directly, and so this will not be
-     publicly available.
-     @return Error status indicating success or reason for failure.
-     */
-    virtual MutexErrors::Type LockThis(void) volatile {
-        LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
-                              (void)checker;)
-        assert(this != LevelMutexInfo::GetCurrentMutex());
+    return MutexErrors::TimedOut;
+  }
 
-        const MutexErrors::Type result = m_mutex.Lock();
-        if (MutexErrors::Success != result) return result;
+  virtual MutexErrors::Type Unlock(void) volatile {
+    LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
+                          (void)checker;)
+
+    MutexErrors::Type result = LevelMutexInfo::PreUnlockCheck();
+    if (MutexErrors::Success == result)
+      return MutexErrors::Success;
+    else if (MutexErrors::NoProblem != result)
+      return EP::CheckError(result, GetLevel());
+
+    LevelMutexInfo::PreUnlock();
+    result = MutexErrors::OtherError;
+    try {
+      result = m_mutex.Unlock();
+      if (MutexErrors::Success != result)
         PostLock();
+    } catch (...) {
+      PostLock();
+      result = MutexErrors::ExceptionThrown;
+    }
 
+    return result;
+  }
+
+private:
+  /// Copy constructor is not implemented since mutexes don't get copied.
+  LevelMutex(const LevelMutex&);
+  /// Copy-assignment operator is not implemented since mutexes don't get
+  /// copied.
+  LevelMutex& operator=(const LevelMutex&);
+
+  virtual MutexErrors::Type DoErrorCheck(MutexErrors::Type result) const
+      volatile {
+    return EP::CheckError(result, GetLevel());
+  }
+
+  /** Called only by MultiLock to lock each particular mutex within a
+   container. This does not do pre-lock error checking since MultiLock does
+   that.  Since this skips the error checking, that means that callers of
+   LevelMutex should not call this function directly, and so this will not be
+   publicly available.
+   @return Error status indicating success or reason for failure.
+   */
+  virtual MutexErrors::Type LockThis(void) volatile {
+    LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
+                          (void)checker;)
+    assert(this != LevelMutexInfo::GetCurrentMutex());
+
+    const MutexErrors::Type result = m_mutex.Lock();
+    if (MutexErrors::Success != result)
+      return result;
+    PostLock();
+
+    return MutexErrors::Success;
+  }
+
+  /** Called only by MultiLock to lock each particular mutex within a
+   container. This does not do pre-lock error checking since MultiLock does
+   that.  Since this skips the error checking, callers of LevelMutex should
+   not call this function directly, and so this will not be publicly
+   available.
+   @param milliSeconds How much time to wait before giving up on locking a
+   mutex.
+   @return Error status indicating success or reason for failure.
+   */
+  virtual MutexErrors::Type LockThis(unsigned int milliSeconds) volatile {
+    LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
+                          (void)checker;)
+
+    clock_t timeOut = clock() + milliSeconds;
+    while (clock() < timeOut) {
+      WP::Wait();
+      const bool locked = (MutexErrors::Success == m_mutex.TryLock());
+      if (locked) {
+        PostLock();
         return MutexErrors::Success;
+      }
     }
 
-    /** Called only by MultiLock to lock each particular mutex within a
-     container. This does not do pre-lock error checking since MultiLock does
-     that.  Since this skips the error checking, callers of LevelMutex should
-     not call this function directly, and so this will not be publicly
-     available.
-     @param milliSeconds How much time to wait before giving up on locking a
-     mutex.
-     @return Error status indicating success or reason for failure.
-     */
-    virtual MutexErrors::Type LockThis(unsigned int milliSeconds) volatile {
-        LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
-                              (void)checker;)
+    return MutexErrors::TimedOut;
+  }
 
-        clock_t timeOut = clock() + milliSeconds;
-        while (clock() < timeOut) {
-            WP::Wait();
-            const bool locked = (MutexErrors::Success == m_mutex.TryLock());
-            if (locked) {
-                PostLock();
-                return MutexErrors::Success;
-            }
-        }
+  /** Called only by MultiUnlock to unlock each mutex within a container.
+   This does not do pre-unlock error checking since MultiLock does that. Since
+   this skips the error checking, callers of LevelMutex should not call this
+   function directly, and so this will not be publicly available.
+   @return Error status indicating success or reason for failure.
+   */
+  virtual MutexErrors::Type UnlockThis(void) volatile {
+    LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
+                          (void)checker;)
+    assert(NULL != LevelMutexInfo::GetCurrentMutex());
 
-        return MutexErrors::TimedOut;
+    if (1 < LevelMutexInfo::GetLockCount()) {
+      LevelMutexInfo::DecrementCount();
+      return MutexErrors::Success;
     }
 
-    /** Called only by MultiUnlock to unlock each mutex within a container.
-     This does not do pre-unlock error checking since MultiLock does that. Since
-     this skips the error checking, callers of LevelMutex should not call this
-     function directly, and so this will not be publicly available.
-     @return Error status indicating success or reason for failure.
-     */
-    virtual MutexErrors::Type UnlockThis(void) volatile {
-        LOKI_MUTEX_DEBUG_CODE(CheckFor::NoChangeOnThrow checker(this, &IsValid);
-                              (void)checker;)
-        assert(NULL != LevelMutexInfo::GetCurrentMutex());
+    LevelMutexInfo::PreUnlock();
+    MutexErrors::Type result = m_mutex.Unlock();
 
-        if (1 < LevelMutexInfo::GetLockCount()) {
-            LevelMutexInfo::DecrementCount();
-            return MutexErrors::Success;
-        }
+    return result;
+  }
 
-        LevelMutexInfo::PreUnlock();
-        MutexErrors::Type result = m_mutex.Unlock();
+  /// An instance of an unleveled mutex wrapped to match LevelMutex's needs.
+  MutexPolicy m_mutex;
 
-        return result;
-    }
-
-    /// An instance of an unleveled mutex wrapped to match LevelMutex's needs.
-    MutexPolicy m_mutex;
-
-};  // end class LevelMutex
+}; // end class LevelMutex
 
 // ----------------------------------------------------------------------------
 
@@ -974,8 +973,8 @@ unsigned int CountMutexesAtCurrentLevel(void);
 /** Determines if container of mutexes matches the recently locked mutexes.
  If they do match, it returns success, otherwise an error condition.
  */
-MutexErrors::Type DoMutexesMatchContainer(
-    const LevelMutexInfo::MutexContainer& mutexes);
+MutexErrors::Type
+DoMutexesMatchContainer(const LevelMutexInfo::MutexContainer& mutexes);
 
 // ----------------------------------------------------------------------------
 
@@ -985,44 +984,44 @@ MutexErrors::Type DoMutexesMatchContainer(
  about the error condition than just ::std::exception.
  */
 class MutexException : public ::std::exception {
-   public:
-    /** Constructs an exception which stores information about a mutex and the
-     reason an attempt to use a mutex failed.
-     */
-    MutexException(const char* message, unsigned int level,
-                   MutexErrors::Type reason);
+public:
+  /** Constructs an exception which stores information about a mutex and the
+   reason an attempt to use a mutex failed.
+   */
+  MutexException(const char* message, unsigned int level,
+                 MutexErrors::Type reason);
 
-    /// Copy constructor performs a member-by-member copy of an exception.
-    MutexException(const MutexException& that) throw();
+  /// Copy constructor performs a member-by-member copy of an exception.
+  MutexException(const MutexException& that) throw();
 
-    /// Copy-assignment operator performs a member-by-member copy of an
-    /// exception.
-    MutexException& operator=(const MutexException& that) throw();
+  /// Copy-assignment operator performs a member-by-member copy of an
+  /// exception.
+  MutexException& operator=(const MutexException& that) throw();
 
-    /// Destroys the exception.
-    virtual ~MutexException(void) throw();
+  /// Destroys the exception.
+  virtual ~MutexException(void) throw();
 
-    /// Returns a simple message about which operation failed.
-    virtual const char* what(void) const throw();
+  /// Returns a simple message about which operation failed.
+  virtual const char* what(void) const throw();
 
-    /// Returns level of mutex(es) used when problem occurred.
-    unsigned int GetLevel(void) const { return m_level; }
+  /// Returns level of mutex(es) used when problem occurred.
+  unsigned int GetLevel(void) const { return m_level; }
 
-    /// Returns an error status for why operation failed.
-    MutexErrors::Type GetReason(void) const { return m_reason; }
+  /// Returns an error status for why operation failed.
+  MutexErrors::Type GetReason(void) const { return m_reason; }
 
-   private:
-    /// Default constructor is not implemented.
-    MutexException(void) throw();
+private:
+  /// Default constructor is not implemented.
+  MutexException(void) throw();
 
-    /// Simple message about operation that failed.
-    const char* m_message;
-    /// Level of mutex(es) used when problem occurred.
-    unsigned int m_level;
-    /// Error status for why operation failed.
-    MutexErrors::Type m_reason;
+  /// Simple message about operation that failed.
+  const char* m_message;
+  /// Level of mutex(es) used when problem occurred.
+  unsigned int m_level;
+  /// Error status for why operation failed.
+  MutexErrors::Type m_reason;
 
-};  // end class MutexException
+}; // end class MutexException
 
 // ----------------------------------------------------------------------------
 
@@ -1034,65 +1033,65 @@ class MutexException : public ::std::exception {
  when exceptions occur.
  */
 class MutexLocker {
-   public:
-    /** Creates an object to lock an unlock a mutex for a function.  This
-     will throw if an attempt to lock the mutex fails.
-     @param mutex Reference to the mutex.
-     @param lock True if function wants to lock the mutex as this gets
-      constructed.
-     */
-    explicit MutexLocker(volatile LevelMutexInfo& mutex, bool lock = true);
+public:
+  /** Creates an object to lock an unlock a mutex for a function.  This
+   will throw if an attempt to lock the mutex fails.
+   @param mutex Reference to the mutex.
+   @param lock True if function wants to lock the mutex as this gets
+    constructed.
+   */
+  explicit MutexLocker(volatile LevelMutexInfo& mutex, bool lock = true);
 
-    /** Creates an object to lock an unlock a mutex for a function.  This waits
-     a specified amount of time for another thread to unlock the mutex if it is
-     locked.  This will throw if an attempt to lock the mutex fails.
-     @param mutex Reference to the mutex.
-     @param milliSeconds Amount of time to wait for another thread to unlock
-      the mutex.
-     @param lock True if function wants to lock the mutex as this gets
-      constructed.
-     */
-    MutexLocker(volatile LevelMutexInfo& mutex, unsigned int milliSeconds,
-                bool lock = true);
+  /** Creates an object to lock an unlock a mutex for a function.  This waits
+   a specified amount of time for another thread to unlock the mutex if it is
+   locked.  This will throw if an attempt to lock the mutex fails.
+   @param mutex Reference to the mutex.
+   @param milliSeconds Amount of time to wait for another thread to unlock
+    the mutex.
+   @param lock True if function wants to lock the mutex as this gets
+    constructed.
+   */
+  MutexLocker(volatile LevelMutexInfo& mutex, unsigned int milliSeconds,
+              bool lock = true);
 
-    /// Destructs the locker, and determines if it needs to unlock the mutex.
-    ~MutexLocker(void);
+  /// Destructs the locker, and determines if it needs to unlock the mutex.
+  ~MutexLocker(void);
 
-    /** You can call this to lock (or relock) a mutex.  In theory, you can lock
-     and unlock a mutex several times within a function in order to give other
-     threads access to a resource while this function does not need it.
-     @return True if mutex is locked by this, else false if not locked.
-     */
-    bool Lock(void);
+  /** You can call this to lock (or relock) a mutex.  In theory, you can lock
+   and unlock a mutex several times within a function in order to give other
+   threads access to a resource while this function does not need it.
+   @return True if mutex is locked by this, else false if not locked.
+   */
+  bool Lock(void);
 
-    /** You can call this to unlock a mutex before the destructor does it.
-     By unlocking the mutexes before returning, the function can do other
-     operations without making other threads wait too long.
-     @return True if unlocked by this, else false if not unlocked by this.
-     (Which is not the same as whether the mutex itself is locked or not by
-     another thread.)
-     */
-    bool Unlock(void);
+  /** You can call this to unlock a mutex before the destructor does it.
+   By unlocking the mutexes before returning, the function can do other
+   operations without making other threads wait too long.
+   @return True if unlocked by this, else false if not unlocked by this.
+   (Which is not the same as whether the mutex itself is locked or not by
+   another thread.)
+   */
+  bool Unlock(void);
 
-    /// Returns true if the mutex is locked by this object.
-    inline bool IsLocked(void) const { return m_locked; }
+  /// Returns true if the mutex is locked by this object.
+  inline bool IsLocked(void) const { return m_locked; }
 
-    /// Provides access to mutex controlled by this.
-    const volatile LevelMutexInfo& GetMutex(void) const { return m_mutex; }
+  /// Provides access to mutex controlled by this.
+  const volatile LevelMutexInfo& GetMutex(void) const { return m_mutex; }
 
-   private:
-    /// Default constructor is not implemented.
-    MutexLocker(void);
-    /// Copy constructor is not implemented.
-    MutexLocker(const MutexLocker&);
-    /// Copy-assignment operator is not implemented.
-    MutexLocker& operator=(const MutexLocker&);
+private:
+  /// Default constructor is not implemented.
+  MutexLocker(void);
+  /// Copy constructor is not implemented.
+  MutexLocker(const MutexLocker&);
+  /// Copy-assignment operator is not implemented.
+  MutexLocker& operator=(const MutexLocker&);
 
-    /// True if mutex got locked.
-    bool m_locked;
+  /// True if mutex got locked.
+  bool m_locked;
 
-    /// Reference to mutex.
-    volatile LevelMutexInfo& m_mutex;
+  /// Reference to mutex.
+  volatile LevelMutexInfo& m_mutex;
 };
 
 // ----------------------------------------------------------------------------
@@ -1106,76 +1105,76 @@ class MutexLocker {
  construct a MutexContainer as a local object within the same function.
  */
 class MultiMutexLocker {
-   public:
-    /** Creates an object to lock and unlock a collection of mutexes for a
-     function. This will throw if an attempt to lock any mutex fails. If an
-     exception occurs, it unlocks mutexes it previously locked.
-     @param mutex Reference to a collection of mutexes.
-     @param lock True if function wants to lock the mutex as this gets
-      constructed.
-     */
-    explicit MultiMutexLocker(LevelMutexInfo::MutexContainer& mutexes,
-                              bool lock = true);
+public:
+  /** Creates an object to lock and unlock a collection of mutexes for a
+   function. This will throw if an attempt to lock any mutex fails. If an
+   exception occurs, it unlocks mutexes it previously locked.
+   @param mutex Reference to a collection of mutexes.
+   @param lock True if function wants to lock the mutex as this gets
+    constructed.
+   */
+  explicit MultiMutexLocker(LevelMutexInfo::MutexContainer& mutexes,
+                            bool lock = true);
 
-    /** Creates an object to lock and unlock a collection of mutexes for a
-     function. This waits a specified amount of time for other threads to unlock
-     each mutex that is locked.  This will throw if an attempt to lock any mutex
-     fails. If an exception occurs, it unlocks mutexes it previously locked.
-     @param mutexes Reference to a collection of mutexes.
-     @param milliSeconds Amount of time to wait for another thread to unlock
-      the mutex.
-     @param lock True if function wants to lock the mutexes as this gets
-      constructed.
-     */
-    MultiMutexLocker(LevelMutexInfo::MutexContainer& mutexes,
-                     unsigned int milliSeconds, bool lock = true);
+  /** Creates an object to lock and unlock a collection of mutexes for a
+   function. This waits a specified amount of time for other threads to unlock
+   each mutex that is locked.  This will throw if an attempt to lock any mutex
+   fails. If an exception occurs, it unlocks mutexes it previously locked.
+   @param mutexes Reference to a collection of mutexes.
+   @param milliSeconds Amount of time to wait for another thread to unlock
+    the mutex.
+   @param lock True if function wants to lock the mutexes as this gets
+    constructed.
+   */
+  MultiMutexLocker(LevelMutexInfo::MutexContainer& mutexes,
+                   unsigned int milliSeconds, bool lock = true);
 
-    /// Destructs the locker, and determines if it needs to unlock the mutexes.
-    ~MultiMutexLocker(void);
+  /// Destructs the locker, and determines if it needs to unlock the mutexes.
+  ~MultiMutexLocker(void);
 
-    /** You can call this to lock (or relock) the mutexes.  In theory, you can
-     lock and unlock mutexes several times within a function in order to give
-     other threads access to resources while this function does not need them.
-     @return True if mutex is locked by this, else false if not locked.
-     */
-    bool Lock(void);
+  /** You can call this to lock (or relock) the mutexes.  In theory, you can
+   lock and unlock mutexes several times within a function in order to give
+   other threads access to resources while this function does not need them.
+   @return True if mutex is locked by this, else false if not locked.
+   */
+  bool Lock(void);
 
-    /** You can call this to unlock the mutexes before the destructor does it.
-     By unlocking the mutexes before returning, the function can do other
-     operations without making other threads wait too long.
-     @return True if unlocked by this, else false if not unlocked by this.
-     (Which is not the same as whether the mutex itself is locked or not by
-     another thread.)
-     */
-    bool Unlock(void);
+  /** You can call this to unlock the mutexes before the destructor does it.
+   By unlocking the mutexes before returning, the function can do other
+   operations without making other threads wait too long.
+   @return True if unlocked by this, else false if not unlocked by this.
+   (Which is not the same as whether the mutex itself is locked or not by
+   another thread.)
+   */
+  bool Unlock(void);
 
-    /// Returns true if the mutexes are locked by this object.
-    inline bool IsLocked(void) const { return m_locked; }
+  /// Returns true if the mutexes are locked by this object.
+  inline bool IsLocked(void) const { return m_locked; }
 
-    /// Provides access to the collection of mutexes controlled by this.
-    const LevelMutexInfo::MutexContainer& GetMutexes(void) const {
-        return m_mutexes;
-    }
+  /// Provides access to the collection of mutexes controlled by this.
+  const LevelMutexInfo::MutexContainer& GetMutexes(void) const {
+    return m_mutexes;
+  }
 
-   private:
-    /// Default constructor is not implemented.
-    MultiMutexLocker(void);
-    /// Copy constructor is not implemented.
-    MultiMutexLocker(const MultiMutexLocker&);
-    /// Copy-assignment operator is not implemented.
-    MultiMutexLocker& operator=(const MultiMutexLocker&);
+private:
+  /// Default constructor is not implemented.
+  MultiMutexLocker(void);
+  /// Copy constructor is not implemented.
+  MultiMutexLocker(const MultiMutexLocker&);
+  /// Copy-assignment operator is not implemented.
+  MultiMutexLocker& operator=(const MultiMutexLocker&);
 
-    /// True if mutexes got locked.
-    bool m_locked;
+  /// True if mutexes got locked.
+  bool m_locked;
 
-    /// Reference to external container of mutexes;
-    LevelMutexInfo::MutexContainer& m_mutexes;
+  /// Reference to external container of mutexes;
+  LevelMutexInfo::MutexContainer& m_mutexes;
 };
 
 // ----------------------------------------------------------------------------
 
-}  // end namespace Loki
+} // end namespace Loki
 
-#endif  // end else if compiler allows thread_local storage
+#endif // end else if compiler allows thread_local storage
 
-#endif  // end file guardian
+#endif // end file guardian

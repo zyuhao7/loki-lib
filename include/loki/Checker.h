@@ -37,7 +37,7 @@
 
 #include <assert.h>
 
-#include <exception>  // needed for calls to uncaught_exception.
+#include <exception> // needed for calls to uncaught_exception.
 
 namespace Loki {
 
@@ -232,22 +232,20 @@ namespace Loki {
  template parameter.
  */
 
-template <class Host, class Memento>
-class CheckForNoThrow {
-   public:
-    inline explicit CheckForNoThrow(const Host*) {}
+template <class Host, class Memento> class CheckForNoThrow {
+public:
+  inline explicit CheckForNoThrow(const Host*) {}
 
-    inline bool Check(const Host*) const {
-        const bool okay = (!::std::uncaught_exception());
-        assert(okay);
-        return okay;
-    }
+  inline bool Check(const Host*) const {
+    const bool okay = (!::std::uncaught_exception());
+    assert(okay);
+    return okay;
+  }
 };
 
 // ----------------------------------------------------------------------------
 
-template <class Host, class Memento>
-class CheckForNoChangeOnThrow;
+template <class Host, class Memento> class CheckForNoChangeOnThrow;
 
 /** @class CheckForNoChangeOnThrow
 
@@ -263,44 +261,39 @@ class CheckForNoChangeOnThrow;
  equality operator, and is intended for classes with value semantics.
  */
 
-template <class Host>
-class CheckForNoChangeOnThrow<Host, void> {
-   public:
-    inline explicit CheckForNoChangeOnThrow(const Host* host)
-        : m_compare(*host) {}
+template <class Host> class CheckForNoChangeOnThrow<Host, void> {
+public:
+  inline explicit CheckForNoChangeOnThrow(const Host* host)
+      : m_compare(*host) {}
 
-    inline bool Check(const Host* host) const {
-        const bool okay =
-            (!::std::uncaught_exception()) || (m_compare == *host);
-        assert(okay);
-        return okay;
-    }
+  inline bool Check(const Host* host) const {
+    const bool okay = (!::std::uncaught_exception()) || (m_compare == *host);
+    assert(okay);
+    return okay;
+  }
 
-   private:
-    Host m_compare;
+private:
+  Host m_compare;
 };
 
-template <class Host, class Memento>
-class CheckForNoChangeOnThrow {
-   public:
-    inline explicit CheckForNoChangeOnThrow(const Host* host)
-        : m_compare(*host) {}
+template <class Host, class Memento> class CheckForNoChangeOnThrow {
+public:
+  inline explicit CheckForNoChangeOnThrow(const Host* host)
+      : m_compare(*host) {}
 
-    inline bool Check(const Host* host) const {
-        const bool okay =
-            (!::std::uncaught_exception()) || (m_compare == *host);
-        assert(okay);
-        return okay;
-    }
+  inline bool Check(const Host* host) const {
+    const bool okay = (!::std::uncaught_exception()) || (m_compare == *host);
+    assert(okay);
+    return okay;
+  }
 
-   private:
-    Memento m_compare;
+private:
+  Memento m_compare;
 };
 
 // ----------------------------------------------------------------------------
 
-template <class Host, class Memento>
-class CheckForNoThrowOrChange;
+template <class Host, class Memento> class CheckForNoThrowOrChange;
 
 /** @class CheckForNoThrowOrChange
  This policy comes in two forms - one uses a memento, and one does not.  The
@@ -319,46 +312,43 @@ class CheckForNoThrowOrChange;
  equality operator, and is intended for classes with value semantics.
  */
 
-template <class Host, class Memento>
-class CheckForNoThrowOrChange {
-   public:
-    inline explicit CheckForNoThrowOrChange(const Host* host)
-        : m_compare(*host) {}
+template <class Host, class Memento> class CheckForNoThrowOrChange {
+public:
+  inline explicit CheckForNoThrowOrChange(const Host* host)
+      : m_compare(*host) {}
 
-    inline bool Check(const Host* host) const {
-        bool okay = (!::std::uncaught_exception());
-        assert(okay);
-        okay = (m_compare == *host);
-        assert(okay);
-        return okay;
-    }
+  inline bool Check(const Host* host) const {
+    bool okay = (!::std::uncaught_exception());
+    assert(okay);
+    okay = (m_compare == *host);
+    assert(okay);
+    return okay;
+  }
 
-   private:
-    Memento m_compare;
+private:
+  Memento m_compare;
 };
 
-template <class Host>
-class CheckForNoThrowOrChange<Host, void> {
-   public:
-    inline explicit CheckForNoThrowOrChange(const Host* host)
-        : m_compare(*host) {}
+template <class Host> class CheckForNoThrowOrChange<Host, void> {
+public:
+  inline explicit CheckForNoThrowOrChange(const Host* host)
+      : m_compare(*host) {}
 
-    inline bool Check(const Host* host) const {
-        bool okay = (!::std::uncaught_exception());
-        assert(okay);
-        okay = (m_compare == *host);
-        assert(okay);
-        return okay;
-    }
+  inline bool Check(const Host* host) const {
+    bool okay = (!::std::uncaught_exception());
+    assert(okay);
+    okay = (m_compare == *host);
+    assert(okay);
+    return okay;
+  }
 
-   private:
-    Host m_compare;
+private:
+  Host m_compare;
 };
 
 // ----------------------------------------------------------------------------
 
-template <class Host, class Memento>
-class CheckForNoChange;
+template <class Host, class Memento> class CheckForNoChange;
 
 /** @class CheckForNoChange
 
@@ -378,34 +368,32 @@ class CheckForNoChange;
  that accept a reference to a const host.
  */
 
-template <class Host, class Memento>
-class CheckForNoChange {
-   public:
-    inline explicit CheckForNoChange(const Host* host) : m_compare(*host) {}
+template <class Host, class Memento> class CheckForNoChange {
+public:
+  inline explicit CheckForNoChange(const Host* host) : m_compare(*host) {}
 
-    inline bool Check(const Host* host) const {
-        const bool okay = (m_compare == *host);
-        assert(okay);
-        return okay;
-    }
+  inline bool Check(const Host* host) const {
+    const bool okay = (m_compare == *host);
+    assert(okay);
+    return okay;
+  }
 
-   private:
-    Memento m_compare;
+private:
+  Memento m_compare;
 };
 
-template <class Host>
-class CheckForNoChange<Host, void> {
-   public:
-    inline explicit CheckForNoChange(const Host* host) : m_compare(*host) {}
+template <class Host> class CheckForNoChange<Host, void> {
+public:
+  inline explicit CheckForNoChange(const Host* host) : m_compare(*host) {}
 
-    inline bool Check(const Host* host) const {
-        const bool okay = (m_compare == *host);
-        assert(okay);
-        return okay;
-    }
+  inline bool Check(const Host* host) const {
+    const bool okay = (m_compare == *host);
+    assert(okay);
+    return okay;
+  }
 
-   private:
-    Host m_compare;
+private:
+  Host m_compare;
 };
 
 // ----------------------------------------------------------------------------
@@ -424,11 +412,10 @@ class CheckForNoChange<Host, void> {
  template parameter.
  */
 
-template <class Host, class Memento>
-class CheckForNothing {
-   public:
-    inline explicit CheckForNothing(const Host*) {}
-    inline bool Check(const Host*) const { return true; }
+template <class Host, class Memento> class CheckForNothing {
+public:
+  inline explicit CheckForNothing(const Host*) {}
+  inline bool Check(const Host*) const { return true; }
 };
 
 // ----------------------------------------------------------------------------
@@ -480,84 +467,81 @@ class CheckForNothing {
 template <class Host, template <class, class> class ExceptionPolicy,
           class Memento = void>
 class ContractChecker : public ExceptionPolicy<Host, Memento> {
-    /// Shorthand for the ExceptionPolicy class.
-    typedef ExceptionPolicy<Host, Memento> Ep;
+  /// Shorthand for the ExceptionPolicy class.
+  typedef ExceptionPolicy<Host, Memento> Ep;
 
-   public:
-    /// Signature for the validation function.
-    typedef bool (Host::*Validator)(void) const;
+public:
+  /// Signature for the validation function.
+  typedef bool (Host::*Validator)(void) const;
 
-    /** The constructor makes sure the host is valid at the time the checker
-     was created, thus insuring the host object was not corrupt from the start.
-     @par host Pointer to host object.
-     @par validator Pointer to function that checks class invariants.
-     @par pre Optional pointer to function that checks pre-conditions.
-     @par post Optional pointer to function that checks post-conditions.
-     */
-    inline ContractChecker(const Host* host, Validator validator,
-                           Validator pre = 0, Validator post = 0)
-        : Ep(host),
-          m_host(host),
-          m_validator(validator),
-          m_pre(pre),
-          m_post(post) {
-        assert(Check());
-        if (0 != m_pre) {
-            assert((m_host->*(m_pre))());
-        }
+  /** The constructor makes sure the host is valid at the time the checker
+   was created, thus insuring the host object was not corrupt from the start.
+   @par host Pointer to host object.
+   @par validator Pointer to function that checks class invariants.
+   @par pre Optional pointer to function that checks pre-conditions.
+   @par post Optional pointer to function that checks post-conditions.
+   */
+  inline ContractChecker(const Host* host, Validator validator,
+                         Validator pre = 0, Validator post = 0)
+      : Ep(host), m_host(host), m_validator(validator), m_pre(pre),
+        m_post(post) {
+    assert(Check());
+    if (0 != m_pre) {
+      assert((m_host->*(m_pre))());
     }
+  }
 
-    /** The destructor checks if any Host invariants failed, and then calls the
-     ExceptionPolicy's Check function to determine what to do in case of an
-     exception.
-     */
-    inline ~ContractChecker(void) {
-        assert(Check());
-        if (0 != m_post) {
-            assert((m_host->*(m_post))());
-        }
-        assert(Ep::Check(m_host));
+  /** The destructor checks if any Host invariants failed, and then calls the
+   ExceptionPolicy's Check function to determine what to do in case of an
+   exception.
+   */
+  inline ~ContractChecker(void) {
+    assert(Check());
+    if (0 != m_post) {
+      assert((m_host->*(m_post))());
     }
+    assert(Ep::Check(m_host));
+  }
 
-    /** This first checks the invariants for ContractChecker, and then calls the
-     validator function for the host to make sure no class invariants were
-     broken by the host within the Host's member function body.  The host
-     member function can call Check directly to verify the object remains valid
-     at any time.  This does not care if the pre- and post-condition validator
-     pointers are null since a host class may pass in NULL pointers for either
-     to indicate the pre-conditions or post-conditions are the same as the
-     overall class invariants.
-     */
-    inline bool Check(void) const {
-        assert(0 != this);
-        assert(0 != m_host);
-        assert(0 != m_validator);
-        // Now that this confirms the pointers to the host and validation
-        // functions are not null, go ahead and validate the host object.
-        const bool okay = (m_host->*(m_validator))();
-        assert(okay);
-        return okay;
-    }
+  /** This first checks the invariants for ContractChecker, and then calls the
+   validator function for the host to make sure no class invariants were
+   broken by the host within the Host's member function body.  The host
+   member function can call Check directly to verify the object remains valid
+   at any time.  This does not care if the pre- and post-condition validator
+   pointers are null since a host class may pass in NULL pointers for either
+   to indicate the pre-conditions or post-conditions are the same as the
+   overall class invariants.
+   */
+  inline bool Check(void) const {
+    assert(0 != this);
+    assert(0 != m_host);
+    assert(0 != m_validator);
+    // Now that this confirms the pointers to the host and validation
+    // functions are not null, go ahead and validate the host object.
+    const bool okay = (m_host->*(m_validator))();
+    assert(okay);
+    return okay;
+  }
 
-   private:
-    /// Default constructor is not implemented.
-    ContractChecker(void);
-    /// Copy constructor is not implemented.
-    ContractChecker(const ContractChecker&);
-    /// Copy-assignment operator is not implemented.
-    ContractChecker& operator=(const ContractChecker&);
+private:
+  /// Default constructor is not implemented.
+  ContractChecker(void);
+  /// Copy constructor is not implemented.
+  ContractChecker(const ContractChecker&);
+  /// Copy-assignment operator is not implemented.
+  ContractChecker& operator=(const ContractChecker&);
 
-    /// Pointer to the host object.
-    const Host* m_host;
+  /// Pointer to the host object.
+  const Host* m_host;
 
-    /// Pointer to member function that checks Host object's invariants.
-    Validator m_validator;
+  /// Pointer to member function that checks Host object's invariants.
+  Validator m_validator;
 
-    /// Pointer to member function that checks Host function's pre-conditions.
-    Validator m_pre;
+  /// Pointer to member function that checks Host function's pre-conditions.
+  Validator m_pre;
 
-    /// Pointer to member function that checks Host function's post-conditions.
-    Validator m_post;
+  /// Pointer to member function that checks Host function's post-conditions.
+  Validator m_post;
 };
 
 // ----------------------------------------------------------------------------
@@ -569,18 +553,17 @@ class ContractChecker : public ExceptionPolicy<Host, Memento> {
  exception policies for ContractChecker, you might want to also write a struct
  similiar to CheckFor to conveniently declare all your policies.
  */
-template <class Host, class Memento = void>
-struct CheckFor {
-    // These lines declare checkers for non-static functions in a host class.
-    typedef ContractChecker<Host, CheckForNoThrowOrChange, Memento>
-        NoThrowOrChange;
-    typedef ContractChecker<Host, CheckForNoChangeOnThrow, Memento>
-        NoChangeOnThrow;
-    typedef ContractChecker<Host, CheckForNoThrow, Memento> NoThrow;
-    typedef ContractChecker<Host, CheckForNoChange, Memento> NoChange;
-    typedef ContractChecker<Host, CheckForNothing, Memento> Invariants;
+template <class Host, class Memento = void> struct CheckFor {
+  // These lines declare checkers for non-static functions in a host class.
+  typedef ContractChecker<Host, CheckForNoThrowOrChange, Memento>
+      NoThrowOrChange;
+  typedef ContractChecker<Host, CheckForNoChangeOnThrow, Memento>
+      NoChangeOnThrow;
+  typedef ContractChecker<Host, CheckForNoThrow, Memento> NoThrow;
+  typedef ContractChecker<Host, CheckForNoChange, Memento> NoChange;
+  typedef ContractChecker<Host, CheckForNothing, Memento> Invariants;
 
-    typedef bool (Host::*Validator)(void) const;
+  typedef bool (Host::*Validator)(void) const;
 };
 
 // ----------------------------------------------------------------------------
@@ -593,12 +576,12 @@ struct CheckFor {
  safety guarantee.
  */
 class CheckStaticForNoThrow {
-   public:
-    inline bool Check(void) {
-        const bool okay = !::std::uncaught_exception();
-        assert(okay);
-        return okay;
-    }
+public:
+  inline bool Check(void) {
+    const bool okay = !::std::uncaught_exception();
+    assert(okay);
+    return okay;
+  }
 };
 
 // ----------------------------------------------------------------------------
@@ -612,8 +595,8 @@ class CheckStaticForNoThrow {
  leaked.
  */
 class CheckStaticForNothing {
-   public:
-    inline bool Check(void) { return true; }
+public:
+  inline bool Check(void) { return true; }
 };
 
 // ----------------------------------------------------------------------------
@@ -654,72 +637,73 @@ class CheckStaticForNothing {
     fails.
  */
 
-template <class ExceptionPolicy>
-class StaticChecker : public ExceptionPolicy {
-    /// Shorthand for the ExceptionPolicy class.
-    typedef ExceptionPolicy Ep;
+template <class ExceptionPolicy> class StaticChecker : public ExceptionPolicy {
+  /// Shorthand for the ExceptionPolicy class.
+  typedef ExceptionPolicy Ep;
 
-   public:
-    /// Signature for the validation function.
-    typedef bool (*Validator)(void);
+public:
+  /// Signature for the validation function.
+  typedef bool (*Validator)(void);
 
-    /** The constructor makes sure the host is valid at the time the checker
-     was created, thus insuring the host object was not corrupt from the start.
-     @par validator Pointer to function that checks class invariants.
-     @par pre Optional pointer to function that checks pre-conditions.
-     @par post Optional pointer to function that checks post-conditions.
-     */
-    inline explicit StaticChecker(Validator validator, Validator pre = 0,
-                                  Validator post = 0)
-        : Ep(), m_validator(validator), m_pre(pre), m_post(post) {
-        assert(Check());
-        if (0 != m_pre) assert(m_pre());
-    }
+  /** The constructor makes sure the host is valid at the time the checker
+   was created, thus insuring the host object was not corrupt from the start.
+   @par validator Pointer to function that checks class invariants.
+   @par pre Optional pointer to function that checks pre-conditions.
+   @par post Optional pointer to function that checks post-conditions.
+   */
+  inline explicit StaticChecker(Validator validator, Validator pre = 0,
+                                Validator post = 0)
+      : Ep(), m_validator(validator), m_pre(pre), m_post(post) {
+    assert(Check());
+    if (0 != m_pre)
+      assert(m_pre());
+  }
 
-    /** The destructor checks if any Host invariants failed, and then calls the
-     ExceptionPolicy's Check function to determine what to do in case of an
-     exception.
-     */
-    inline ~StaticChecker(void) {
-        assert(Check());
-        if (0 != m_post) assert(m_post());
-        assert(Ep::Check());
-    }
+  /** The destructor checks if any Host invariants failed, and then calls the
+   ExceptionPolicy's Check function to determine what to do in case of an
+   exception.
+   */
+  inline ~StaticChecker(void) {
+    assert(Check());
+    if (0 != m_post)
+      assert(m_post());
+    assert(Ep::Check());
+  }
 
-    /** This first checks its own invariants, and then calls the validator
-     function to make sure no invariants were broken by the function which
-     created this checker.  That function can call Check directly to verify the
-     data remains valid at any time.  This does not care if the pre- and post-
-     condition validator pointers are null since a host class may pass in NULL
-     pointers for either to indicate the pre-conditions or post-conditions are
-     the same as the overall class invariants.
-     */
-    inline bool Check(void) const {
-        assert(0 != this);
-        assert(0 != m_validator);
-        // Now that this confirms the pointers to the host and validation
-        // functions are not null, go ahead and validate the host object.
-        const bool okay = m_validator();
-        assert(okay);
-        return okay;
-    }
+  /** This first checks its own invariants, and then calls the validator
+   function to make sure no invariants were broken by the function which
+   created this checker.  That function can call Check directly to verify the
+   data remains valid at any time.  This does not care if the pre- and post-
+   condition validator pointers are null since a host class may pass in NULL
+   pointers for either to indicate the pre-conditions or post-conditions are
+   the same as the overall class invariants.
+   */
+  inline bool Check(void) const {
+    assert(0 != this);
+    assert(0 != m_validator);
+    // Now that this confirms the pointers to the host and validation
+    // functions are not null, go ahead and validate the host object.
+    const bool okay = m_validator();
+    assert(okay);
+    return okay;
+  }
 
-   private:
-    /// Default constructor is not implemented.
-    StaticChecker(void);
-    /// Copy constructor is not implemented.
-    StaticChecker(const StaticChecker&);
-    /// Copy-assignment operator is not implemented.
-    StaticChecker& operator=(const StaticChecker&);
+private:
+  /// Default constructor is not implemented.
+  StaticChecker(void);
+  /// Copy constructor is not implemented.
+  StaticChecker(const StaticChecker&);
+  /// Copy-assignment operator is not implemented.
+  StaticChecker& operator=(const StaticChecker&);
 
-    /// Pointer to member function that checks Host object's invariants.
-    Validator m_validator;
+  /// Pointer to member function that checks Host object's invariants.
+  Validator m_validator;
 
-    /// Pointer to member function that checks Host function's pre-conditions.
-    Validator m_pre;
+  /// Pointer to member function that checks Host function's pre-conditions.
+  Validator m_pre;
 
-    /// Pointer to member function that checks Host function's post-conditions.
-    Validator m_post;
+  /// Pointer to member function that checks Host function's post-conditions.
+  Validator m_post;
 };
 
 // ----------------------------------------------------------------------------
@@ -732,16 +716,16 @@ class StaticChecker : public ExceptionPolicy {
  similiar to CheckStaticFor to conveniently declare all your policies.
  */
 struct CheckStaticFor {
-    // These lines declare checkers for static functions of a host class
-    // or for standalone functions outside any class or struct.
-    typedef StaticChecker<CheckStaticForNoThrow> NoThrow;
-    typedef StaticChecker<CheckStaticForNothing> Invariants;
+  // These lines declare checkers for static functions of a host class
+  // or for standalone functions outside any class or struct.
+  typedef StaticChecker<CheckStaticForNoThrow> NoThrow;
+  typedef StaticChecker<CheckStaticForNothing> Invariants;
 
-    typedef bool (*Validator)(void);
+  typedef bool (*Validator)(void);
 };
 
 // ----------------------------------------------------------------------------
 
-}  // end namespace Loki
+} // end namespace Loki
 
 #endif

@@ -42,47 +42,47 @@ namespace Loki {
 ////////////////////////////////////////////////////////////////////////////////
 
 class TypeInfo {
-   public:
-    // Constructors
-    TypeInfo();                       // needed for containers
-    TypeInfo(const std::type_info&);  // non-explicit
+public:
+  // Constructors
+  TypeInfo();                      // needed for containers
+  TypeInfo(const std::type_info&); // non-explicit
 
-    // Access for the wrapped std::type_info
-    const std::type_info& Get() const;
-    // Compatibility functions
-    bool before(const TypeInfo& rhs) const;
-    const char* name() const;
+  // Access for the wrapped std::type_info
+  const std::type_info& Get() const;
+  // Compatibility functions
+  bool before(const TypeInfo& rhs) const;
+  const char* name() const;
 
-   private:
-    const std::type_info* pInfo_;
+private:
+  const std::type_info* pInfo_;
 };
 
 // Implementation
 
 inline TypeInfo::TypeInfo() {
-    class Nil {};
-    pInfo_ = &typeid(Nil);
-    assert(pInfo_);
+  class Nil {};
+  pInfo_ = &typeid(Nil);
+  assert(pInfo_);
 }
 
 inline TypeInfo::TypeInfo(const std::type_info& ti) : pInfo_(&ti) {
-    assert(pInfo_);
+  assert(pInfo_);
 }
 
 inline bool TypeInfo::before(const TypeInfo& rhs) const {
-    assert(pInfo_);
-    // type_info::before return type is int in some VC libraries
-    return pInfo_->before(*rhs.pInfo_) != 0;
+  assert(pInfo_);
+  // type_info::before return type is int in some VC libraries
+  return pInfo_->before(*rhs.pInfo_) != 0;
 }
 
 inline const std::type_info& TypeInfo::Get() const {
-    assert(pInfo_);
-    return *pInfo_;
+  assert(pInfo_);
+  return *pInfo_;
 }
 
 inline const char* TypeInfo::name() const {
-    assert(pInfo_);
-    return pInfo_->name();
+  assert(pInfo_);
+  return pInfo_->name();
 }
 
 // Comparison operators
@@ -90,28 +90,28 @@ inline const char* TypeInfo::name() const {
 inline bool operator==(const TypeInfo& lhs, const TypeInfo& rhs)
 // type_info::operator== return type is int in some VC libraries
 {
-    return (lhs.Get() == rhs.Get()) != 0;
+  return (lhs.Get() == rhs.Get()) != 0;
 }
 
 inline bool operator<(const TypeInfo& lhs, const TypeInfo& rhs) {
-    return lhs.before(rhs);
+  return lhs.before(rhs);
 }
 
 inline bool operator!=(const TypeInfo& lhs, const TypeInfo& rhs) {
-    return !(lhs == rhs);
+  return !(lhs == rhs);
 }
 
 inline bool operator>(const TypeInfo& lhs, const TypeInfo& rhs) {
-    return rhs < lhs;
+  return rhs < lhs;
 }
 
 inline bool operator<=(const TypeInfo& lhs, const TypeInfo& rhs) {
-    return !(lhs > rhs);
+  return !(lhs > rhs);
 }
 
 inline bool operator>=(const TypeInfo& lhs, const TypeInfo& rhs) {
-    return !(lhs < rhs);
+  return !(lhs < rhs);
 }
-}  // namespace Loki
+} // namespace Loki
 
-#endif  // end file guardian
+#endif // end file guardian

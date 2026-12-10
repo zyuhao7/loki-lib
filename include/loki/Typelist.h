@@ -43,10 +43,9 @@ namespace Loki {
 //     Tail (second element, can be another typelist)
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class T, class U>
-struct Typelist {
-    typedef T Head;
-    typedef U Tail;
+template <class T, class U> struct Typelist {
+  typedef T Head;
+  typedef U Tail;
 };
 
 // Typelist utility algorithms
@@ -69,18 +68,17 @@ template <
     typename T13 = NullType, typename T14 = NullType, typename T15 = NullType,
     typename T16 = NullType, typename T17 = NullType, typename T18 = NullType>
 struct MakeTypelist {
-   private:
-    typedef
-        typename MakeTypelist<T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12,
-                              T13, T14, T15, T16, T17, T18>::Result TailResult;
+private:
+  typedef
+      typename MakeTypelist<T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13,
+                            T14, T15, T16, T17, T18>::Result TailResult;
 
-   public:
-    typedef Typelist<T1, TailResult> Result;
+public:
+  typedef Typelist<T1, TailResult> Result;
 };
 
-template <>
-struct MakeTypelist<> {
-    typedef NullType Result;
+template <> struct MakeTypelist<> {
+  typedef NullType Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -92,16 +90,13 @@ struct MakeTypelist<> {
 //     the end terminator (which by convention is NullType)
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList>
-struct Length;
-template <>
-struct Length<NullType> {
-    enum { value = 0 };
+template <class TList> struct Length;
+template <> struct Length<NullType> {
+  enum { value = 0 };
 };
 
-template <class T, class U>
-struct Length<Typelist<T, U> > {
-    enum { value = 1 + Length<U>::value };
+template <class T, class U> struct Length<Typelist<T, U>> {
+  enum { value = 1 + Length<U>::value };
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -114,17 +109,15 @@ struct Length<Typelist<T, U> > {
 // If you pass an out-of-bounds index, the result is a compile-time error
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList, unsigned int index>
-struct TypeAt;
+template <class TList, unsigned int index> struct TypeAt;
 
-template <class Head, class Tail>
-struct TypeAt<Typelist<Head, Tail>, 0> {
-    typedef Head Result;
+template <class Head, class Tail> struct TypeAt<Typelist<Head, Tail>, 0> {
+  typedef Head Result;
 };
 
 template <class Head, class Tail, unsigned int i>
 struct TypeAt<Typelist<Head, Tail>, i> {
-    typedef typename TypeAt<Tail, i - 1>::Result Result;
+  typedef typename TypeAt<Tail, i - 1>::Result Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -141,17 +134,17 @@ struct TypeAt<Typelist<Head, Tail>, i> {
 
 template <class TList, unsigned int index, typename DefaultType = NullType>
 struct TypeAtNonStrict {
-    typedef DefaultType Result;
+  typedef DefaultType Result;
 };
 
 template <class Head, class Tail, typename DefaultType>
 struct TypeAtNonStrict<Typelist<Head, Tail>, 0, DefaultType> {
-    typedef Head Result;
+  typedef Head Result;
 };
 
 template <class Head, class Tail, unsigned int i, typename DefaultType>
 struct TypeAtNonStrict<Typelist<Head, Tail>, i, DefaultType> {
-    typedef typename TypeAtNonStrict<Tail, i - 1, DefaultType>::Result Result;
+  typedef typename TypeAtNonStrict<Tail, i - 1, DefaultType>::Result Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -162,26 +155,23 @@ struct TypeAtNonStrict<Typelist<Head, Tail>, i, DefaultType> {
 // returns the position of T in TList, or NullType if T is not found in TList
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList, class T>
-struct IndexOf;
+template <class TList, class T> struct IndexOf;
 
-template <class T>
-struct IndexOf<NullType, T> {
-    enum { value = -1 };
+template <class T> struct IndexOf<NullType, T> {
+  enum { value = -1 };
 };
 
-template <class T, class Tail>
-struct IndexOf<Typelist<T, Tail>, T> {
-    enum { value = 0 };
+template <class T, class Tail> struct IndexOf<Typelist<T, Tail>, T> {
+  enum { value = 0 };
 };
 
 template <class Head, class Tail, class T>
 struct IndexOf<Typelist<Head, Tail>, T> {
-   private:
-    enum { temp = IndexOf<Tail, T>::value };
+private:
+  enum { temp = IndexOf<Tail, T>::value };
 
-   public:
-    enum { value = (temp == -1 ? -1 : 1 + temp) };
+public:
+  enum { value = (temp == -1 ? -1 : 1 + temp) };
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -192,27 +182,24 @@ struct IndexOf<Typelist<Head, Tail>, T> {
 // returns a typelist that is TList followed by T and NullType-terminated
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList, class T>
-struct Append;
+template <class TList, class T> struct Append;
 
-template <>
-struct Append<NullType, NullType> {
-    typedef NullType Result;
+template <> struct Append<NullType, NullType> {
+  typedef NullType Result;
 };
 
-template <class T>
-struct Append<NullType, T> {
-    typedef Typelist<T, NullType> Result;
+template <class T> struct Append<NullType, T> {
+  typedef Typelist<T, NullType> Result;
 };
 
 template <class Head, class Tail>
-struct Append<NullType, Typelist<Head, Tail> > {
-    typedef Typelist<Head, Tail> Result;
+struct Append<NullType, Typelist<Head, Tail>> {
+  typedef Typelist<Head, Tail> Result;
 };
 
 template <class Head, class Tail, class T>
 struct Append<Typelist<Head, Tail>, T> {
-    typedef Typelist<Head, typename Append<Tail, T>::Result> Result;
+  typedef Typelist<Head, typename Append<Tail, T>::Result> Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -223,22 +210,21 @@ struct Append<Typelist<Head, Tail>, T> {
 // returns a typelist that is TList without the first occurence of T
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList, class T>
-struct Erase;
+template <class TList, class T> struct Erase;
 
-template <class T>  // Specialization 1
+template <class T> // Specialization 1
 struct Erase<NullType, T> {
-    typedef NullType Result;
+  typedef NullType Result;
 };
 
-template <class T, class Tail>  // Specialization 2
+template <class T, class Tail> // Specialization 2
 struct Erase<Typelist<T, Tail>, T> {
-    typedef Tail Result;
+  typedef Tail Result;
 };
 
-template <class Head, class Tail, class T>  // Specialization 3
+template <class Head, class Tail, class T> // Specialization 3
 struct Erase<Typelist<Head, Tail>, T> {
-    typedef Typelist<Head, typename Erase<Tail, T>::Result> Result;
+  typedef Typelist<Head, typename Erase<Tail, T>::Result> Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -249,21 +235,18 @@ struct Erase<Typelist<Head, Tail>, T> {
 // returns a typelist that is TList without any occurence of T
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList, class T>
-struct EraseAll;
-template <class T>
-struct EraseAll<NullType, T> {
-    typedef NullType Result;
+template <class TList, class T> struct EraseAll;
+template <class T> struct EraseAll<NullType, T> {
+  typedef NullType Result;
 };
-template <class T, class Tail>
-struct EraseAll<Typelist<T, Tail>, T> {
-    // Go all the way down the list removing the type
-    typedef typename EraseAll<Tail, T>::Result Result;
+template <class T, class Tail> struct EraseAll<Typelist<T, Tail>, T> {
+  // Go all the way down the list removing the type
+  typedef typename EraseAll<Tail, T>::Result Result;
 };
 template <class Head, class Tail, class T>
 struct EraseAll<Typelist<Head, Tail>, T> {
-    // Go all the way down the list removing the type
-    typedef Typelist<Head, typename EraseAll<Tail, T>::Result> Result;
+  // Go all the way down the list removing the type
+  typedef Typelist<Head, typename EraseAll<Tail, T>::Result> Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -273,22 +256,19 @@ struct EraseAll<Typelist<Head, Tail>, T> {
 // NoDuplicates<TList, T>::Result
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList>
-struct NoDuplicates;
+template <class TList> struct NoDuplicates;
 
-template <>
-struct NoDuplicates<NullType> {
-    typedef NullType Result;
+template <> struct NoDuplicates<NullType> {
+  typedef NullType Result;
 };
 
-template <class Head, class Tail>
-struct NoDuplicates<Typelist<Head, Tail> > {
-   private:
-    typedef typename NoDuplicates<Tail>::Result L1;
-    typedef typename Erase<L1, Head>::Result L2;
+template <class Head, class Tail> struct NoDuplicates<Typelist<Head, Tail>> {
+private:
+  typedef typename NoDuplicates<Tail>::Result L1;
+  typedef typename Erase<L1, Head>::Result L2;
 
-   public:
-    typedef Typelist<Head, L2> Result;
+public:
+  typedef Typelist<Head, L2> Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -299,22 +279,20 @@ struct NoDuplicates<Typelist<Head, Tail> > {
 // returns a typelist in which the first occurence of T is replaced with U
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList, class T, class U>
-struct Replace;
+template <class TList, class T, class U> struct Replace;
 
-template <class T, class U>
-struct Replace<NullType, T, U> {
-    typedef NullType Result;
+template <class T, class U> struct Replace<NullType, T, U> {
+  typedef NullType Result;
 };
 
 template <class T, class Tail, class U>
 struct Replace<Typelist<T, Tail>, T, U> {
-    typedef Typelist<U, Tail> Result;
+  typedef Typelist<U, Tail> Result;
 };
 
 template <class Head, class Tail, class T, class U>
 struct Replace<Typelist<Head, Tail>, T, U> {
-    typedef Typelist<Head, typename Replace<Tail, T, U>::Result> Result;
+  typedef Typelist<Head, typename Replace<Tail, T, U>::Result> Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -325,22 +303,20 @@ struct Replace<Typelist<Head, Tail>, T, U> {
 // returns a typelist in which all occurences of T is replaced with U
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList, class T, class U>
-struct ReplaceAll;
+template <class TList, class T, class U> struct ReplaceAll;
 
-template <class T, class U>
-struct ReplaceAll<NullType, T, U> {
-    typedef NullType Result;
+template <class T, class U> struct ReplaceAll<NullType, T, U> {
+  typedef NullType Result;
 };
 
 template <class T, class Tail, class U>
 struct ReplaceAll<Typelist<T, Tail>, T, U> {
-    typedef Typelist<U, typename ReplaceAll<Tail, T, U>::Result> Result;
+  typedef Typelist<U, typename ReplaceAll<Tail, T, U>::Result> Result;
 };
 
 template <class Head, class Tail, class T, class U>
 struct ReplaceAll<Typelist<Head, Tail>, T, U> {
-    typedef Typelist<Head, typename ReplaceAll<Tail, T, U>::Result> Result;
+  typedef Typelist<Head, typename ReplaceAll<Tail, T, U>::Result> Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -351,18 +327,14 @@ struct ReplaceAll<Typelist<Head, Tail>, T, U> {
 // returns a typelist that is TList reversed
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList>
-struct Reverse;
+template <class TList> struct Reverse;
 
-template <>
-struct Reverse<NullType> {
-    typedef NullType Result;
+template <> struct Reverse<NullType> {
+  typedef NullType Result;
 };
 
-template <class Head, class Tail>
-struct Reverse<Typelist<Head, Tail> > {
-    typedef
-        typename Append<typename Reverse<Tail>::Result, Head>::Result Result;
+template <class Head, class Tail> struct Reverse<Typelist<Head, Tail>> {
+  typedef typename Append<typename Reverse<Tail>::Result, Head>::Result Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -373,22 +345,20 @@ struct Reverse<Typelist<Head, Tail> > {
 // returns the type in TList that's the most derived from T
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList, class T>
-struct MostDerived;
+template <class TList, class T> struct MostDerived;
 
-template <class T>
-struct MostDerived<NullType, T> {
-    typedef T Result;
+template <class T> struct MostDerived<NullType, T> {
+  typedef T Result;
 };
 
 template <class Head, class Tail, class T>
 struct MostDerived<Typelist<Head, Tail>, T> {
-   private:
-    typedef typename MostDerived<Tail, T>::Result Candidate;
+private:
+  typedef typename MostDerived<Tail, T>::Result Candidate;
 
-   public:
-    typedef typename Select<SuperSubclass<Candidate, Head>::value, Head,
-                            Candidate>::Result Result;
+public:
+  typedef typename Select<SuperSubclass<Candidate, Head>::value, Head,
+                          Candidate>::Result Result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -399,26 +369,23 @@ struct MostDerived<Typelist<Head, Tail>, T> {
 // returns the reordered TList
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class TList>
-struct DerivedToFront;
+template <class TList> struct DerivedToFront;
 
-template <>
-struct DerivedToFront<NullType> {
-    typedef NullType Result;
+template <> struct DerivedToFront<NullType> {
+  typedef NullType Result;
 };
 
-template <class Head, class Tail>
-struct DerivedToFront<Typelist<Head, Tail> > {
-   private:
-    typedef typename MostDerived<Tail, Head>::Result TheMostDerived;
-    typedef typename Replace<Tail, TheMostDerived, Head>::Result Temp;
-    typedef typename DerivedToFront<Temp>::Result L;
+template <class Head, class Tail> struct DerivedToFront<Typelist<Head, Tail>> {
+private:
+  typedef typename MostDerived<Tail, Head>::Result TheMostDerived;
+  typedef typename Replace<Tail, TheMostDerived, Head>::Result Temp;
+  typedef typename DerivedToFront<Temp>::Result L;
 
-   public:
-    typedef Typelist<TheMostDerived, L> Result;
+public:
+  typedef Typelist<TheMostDerived, L> Result;
 };
 
-}  // namespace TL
-}  // namespace Loki
+} // namespace TL
+} // namespace Loki
 
-#endif  // end file guardian
+#endif // end file guardian

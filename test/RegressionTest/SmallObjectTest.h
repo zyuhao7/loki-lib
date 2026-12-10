@@ -15,22 +15,19 @@
 
 // $Id$
 
-
+#include "UnitTest.h"
 #include <cstdlib>
 #include <loki/SmallObj.h>
-#include "UnitTest.h"
 
 ///////////////////////////////////////////////////////////////////////////////
 // SmallObjectTest
 ///////////////////////////////////////////////////////////////////////////////
 
-class SmallObjectTest : public Test
-{
+class SmallObjectTest : public Test {
 public:
   SmallObjectTest() : Test("SmallObject.h") {}
 
-  virtual void execute(TestResult &result)
-    {
+  virtual void execute(TestResult& result) {
     printName(result);
 
     using namespace Loki;
@@ -40,111 +37,105 @@ public:
     SmallClass* a = new SmallClass;
     delete a;
 
-    bool smallTest1=a!=NULL;
+    bool smallTest1 = a != NULL;
 
     a = new SmallClass2;
     delete a;
 
-    bool smallTest2=a!=NULL;
+    bool smallTest2 = a != NULL;
 
     BigClass* b = new BigClass;
     delete b;
 
-    bool bigTest1=b!=NULL;
+    bool bigTest1 = b != NULL;
 
     b = new BigClass2;
     delete b;
 
-    bool bigTest2=b!=NULL;
+    bool bigTest2 = b != NULL;
 
     char* buff = static_cast<char*>(Loki::SmallObject<>::operator new(10));
     Loki::SmallObject<>::operator delete(buff, 10);
 
-    bool test=buff!=NULL;
+    bool test = buff != NULL;
 
-//    stress_test();
+    //    stress_test();
 
-    r=smallTest1 && smallTest2 && bigTest1 && bigTest2 && test;
+    r = smallTest1 && smallTest2 && bigTest1 && bigTest2 && test;
 
-    testAssert("SmallObject",r,result);
+    testAssert("SmallObject", r, result);
 
     std::cout << '\n';
-    }
+  }
 
 private:
-  class SmallClass : public Loki::SmallObject<>
-  {
+  class SmallClass : public Loki::SmallObject<> {
     int a;
   };
 
-  class SmallClass2 : public SmallClass
-  {
+  class SmallClass2 : public SmallClass {
     int b;
   };
 
-  class BigClass : public Loki::SmallObject<>
-  {
+  class BigClass : public Loki::SmallObject<> {
     char a[200];
   };
 
-  class BigClass2 : public BigClass
-  {
+  class BigClass2 : public BigClass {
     int b;
   };
 
-  class Base
-  {
+  class Base {
   public:
     virtual ~Base() {}
   };
 
-  class A : public Base, public Loki::SmallObject<>
-  {
+  class A : public Base, public Loki::SmallObject<> {
     int a[1];
   };
 
-  class B : public Base, public Loki::SmallObject<>
-  {
+  class B : public Base, public Loki::SmallObject<> {
     int a[2];
   };
 
-  class C : public Base, public Loki::SmallObject<>
-  {
+  class C : public Base, public Loki::SmallObject<> {
     int a[3];
   };
 
-  class D : public Base, public Loki::SmallObject<>
-  {
+  class D : public Base, public Loki::SmallObject<> {
     int a[4];
   };
 
-  static void stress_test()
-  {
+  static void stress_test() {
     std::vector<Base*> vec;
 
     vec.reserve(20 * 1024);
 
     std::srand(1231);
 
-    for (int i = 0; i < 10; ++i)
-    {
-      for (int j = 0; j < 2 * 1024; ++j)
-      {
+    for (int i = 0; i < 10; ++i) {
+      for (int j = 0; j < 2 * 1024; ++j) {
         Base* p;
 
-        switch (std::rand() % 4)
-        {
-          case 0: p = new A; break;
-          case 1: p = new B; break;
-          case 2: p = new C; break;
-          case 3: p = new D; break;
+        switch (std::rand() % 4) {
+        case 0:
+          p = new A;
+          break;
+        case 1:
+          p = new B;
+          break;
+        case 2:
+          p = new C;
+          break;
+        case 3:
+          p = new D;
+          break;
         }
 
         vec.push_back(p);
       }
 
-      for (int j = 0; j < 1024; ++j)
-      {
+      for (int j = 0; j < 1024; ++j) {
         size_t pos = std::rand() % vec.size();
 
         delete vec[pos];
@@ -153,8 +144,7 @@ private:
       }
     }
 
-    while (!vec.empty())
-    {
+    while (!vec.empty()) {
       delete vec.back();
 
       vec.pop_back();
@@ -163,14 +153,12 @@ private:
 } smallObjectTest;
 
 #ifndef SMALLOBJ_CPP
-#    define SMALLOBJ_CPP
-#    ifdef LOKI_NONCC
-#         include "../../include/noncc/loki/SmallObj.cpp"
-#    else
-#         include "../../src/SmallObj.cpp"
-#    endif
+#define SMALLOBJ_CPP
+#ifdef LOKI_NONCC
+#include "../../include/noncc/loki/SmallObj.cpp"
+#else
+#include "../../src/SmallObj.cpp"
 #endif
-
-
+#endif
 
 #endif

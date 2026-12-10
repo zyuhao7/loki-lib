@@ -135,27 +135,25 @@ static const char* const StrongPtr_Single_Owner_Exception_Message =
 ///   managing the lifetime of pointers to structs returned by C functions.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class P>
-class DeleteUsingFree {
-   protected:
-    inline DeleteUsingFree(void) {}
+template <class P> class DeleteUsingFree {
+protected:
+  inline DeleteUsingFree(void) {}
 
-    inline DeleteUsingFree(const DeleteUsingFree&) {}
+  inline DeleteUsingFree(const DeleteUsingFree&) {}
 
-    template <class P1>
-    inline DeleteUsingFree(const DeleteUsingFree<P1>&) {}
+  template <class P1> inline DeleteUsingFree(const DeleteUsingFree<P1>&) {}
 
-    inline void static Delete(const P* p) {
-        if (0 != p) {
-            p->~P();
-            ::free(p);
-        }
+  inline void static Delete(const P* p) {
+    if (0 != p) {
+      p->~P();
+      ::free(p);
     }
+  }
 
-    /// Provides default value to initialize the pointer
-    inline static P* Default(void) { return 0; }
+  /// Provides default value to initialize the pointer
+  inline static P* Default(void) { return 0; }
 
-    inline void Swap(DeleteUsingFree&) {}
+  inline void Swap(DeleteUsingFree&) {}
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -167,23 +165,21 @@ class DeleteUsingFree {
 ///   type or a pure interface class with a protected destructor.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class P>
-class DeleteNothing {
-   protected:
-    inline DeleteNothing(void) {}
+template <class P> class DeleteNothing {
+protected:
+  inline DeleteNothing(void) {}
 
-    inline DeleteNothing(const DeleteNothing&) {}
+  inline DeleteNothing(const DeleteNothing&) {}
 
-    template <class P1>
-    inline DeleteNothing(const DeleteNothing<P1>&) {}
+  template <class P1> inline DeleteNothing(const DeleteNothing<P1>&) {}
 
-    inline static void Delete(const P*) {
-        // Do nothing at all!
-    }
+  inline static void Delete(const P*) {
+    // Do nothing at all!
+  }
 
-    inline static P* Default(void) { return 0; }
+  inline static P* Default(void) { return 0; }
 
-    inline void Swap(DeleteNothing&) {}
+  inline void Swap(DeleteNothing&) {}
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -194,29 +190,27 @@ class DeleteNothing {
 ///   one shared object.  This is the default class for the DeletePolicy.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class P>
-class DeleteSingle {
-   protected:
-    inline DeleteSingle(void) {}
+template <class P> class DeleteSingle {
+protected:
+  inline DeleteSingle(void) {}
 
-    inline DeleteSingle(const DeleteSingle&) {}
+  inline DeleteSingle(const DeleteSingle&) {}
 
-    template <class P1>
-    inline DeleteSingle(const DeleteSingle<P1>&) {}
+  template <class P1> inline DeleteSingle(const DeleteSingle<P1>&) {}
 
-    inline static void Delete(const P* p) {
-        /** @note If you see an error message about a negative subscript, that
-         means your are attempting to use Loki to delete an incomplete type.
-         Please don't use this policy with incomplete types; you may want to
-         use DeleteNothing instead.
-         */
-        typedef char Type_Must_Be_Defined[sizeof(P) ? 1 : -1];
-        delete p;
-    }
+  inline static void Delete(const P* p) {
+    /** @note If you see an error message about a negative subscript, that
+     means your are attempting to use Loki to delete an incomplete type.
+     Please don't use this policy with incomplete types; you may want to
+     use DeleteNothing instead.
+     */
+    typedef char Type_Must_Be_Defined[sizeof(P) ? 1 : -1];
+    delete p;
+  }
 
-    inline static P* Default(void) { return 0; }
+  inline static P* Default(void) { return 0; }
 
-    inline void Swap(DeleteSingle&) {}
+  inline void Swap(DeleteSingle&) {}
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -227,29 +221,28 @@ class DeleteSingle {
 ///   array of shared objects.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class P>
-class DeleteArray : public ::Loki::Private::DeleteArrayBase {
-   public:
-    DeleteArray(void) : DeleteArrayBase() {}
+template <class P> class DeleteArray : public ::Loki::Private::DeleteArrayBase {
+public:
+  DeleteArray(void) : DeleteArrayBase() {}
 
-    explicit DeleteArray(size_t itemCount) : DeleteArrayBase(itemCount) {}
+  explicit DeleteArray(size_t itemCount) : DeleteArrayBase(itemCount) {}
 
-    DeleteArray(const DeleteArray& that) : DeleteArrayBase(that) {}
+  DeleteArray(const DeleteArray& that) : DeleteArrayBase(that) {}
 
-    template <class P1>
-    inline DeleteArray(const DeleteArray<P1>& that) : DeleteArrayBase(that) {}
+  template <class P1>
+  inline DeleteArray(const DeleteArray<P1>& that) : DeleteArrayBase(that) {}
 
-    inline static void Delete(const P* p) {
-        /** @note If you see an error message about a negative subscript, that
-         means your are attempting to use Loki to delete an incomplete type.
-         Please don't use this policy with incomplete types; you may want to
-         use DeleteNothing instead.
-         */
-        typedef char Type_Must_Be_Defined[sizeof(P) ? 1 : -1];
-        delete[] p;
-    }
+  inline static void Delete(const P* p) {
+    /** @note If you see an error message about a negative subscript, that
+     means your are attempting to use Loki to delete an incomplete type.
+     Please don't use this policy with incomplete types; you may want to
+     use DeleteNothing instead.
+     */
+    typedef char Type_Must_Be_Defined[sizeof(P) ? 1 : -1];
+    delete[] p;
+  }
 
-    inline static P* Default(void) { return 0; }
+  inline static P* Default(void) { return 0; }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -261,17 +254,16 @@ class DeleteArray : public ::Loki::Private::DeleteArrayBase {
 ///   copointer exists.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class P>
-struct CantResetWithStrong {
-    inline bool OnReleaseAll(bool isThisStrong, bool isAnyStrong) const {
-        (void)isThisStrong;
-        return !isAnyStrong;
-    }
+template <class P> struct CantResetWithStrong {
+  inline bool OnReleaseAll(bool isThisStrong, bool isAnyStrong) const {
+    (void)isThisStrong;
+    return !isAnyStrong;
+  }
 
-    inline bool OnResetAll(bool isThisStrong, bool isAnyStrong) const {
-        (void)isThisStrong;
-        return !isAnyStrong;
-    }
+  inline bool OnResetAll(bool isThisStrong, bool isAnyStrong) const {
+    (void)isThisStrong;
+    return !isAnyStrong;
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -283,17 +275,16 @@ struct CantResetWithStrong {
 ///  the single-owner policies.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class P>
-struct OnlyStrongMayReset {
-    inline bool OnReleaseAll(bool isThisStrong, bool isAnyStrong) const {
-        (void)isAnyStrong;
-        return isThisStrong;
-    }
+template <class P> struct OnlyStrongMayReset {
+  inline bool OnReleaseAll(bool isThisStrong, bool isAnyStrong) const {
+    (void)isAnyStrong;
+    return isThisStrong;
+  }
 
-    inline bool OnResetAll(bool isThisStrong, bool isAnyStrong) const {
-        (void)isAnyStrong;
-        return isThisStrong;
-    }
+  inline bool OnResetAll(bool isThisStrong, bool isAnyStrong) const {
+    (void)isAnyStrong;
+    return isThisStrong;
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -304,18 +295,17 @@ struct OnlyStrongMayReset {
 ///   release under any circumstance.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class P>
-struct AllowReset {
-    inline bool OnReleaseAll(bool isThisStrong, bool isAnyStrong) const {
-        (void)isThisStrong;
-        (void)isAnyStrong;
-        return true;
-    }
-    inline bool OnResetAll(bool isThisStrong, bool isAnyStrong) const {
-        (void)isThisStrong;
-        (void)isAnyStrong;
-        return true;
-    }
+template <class P> struct AllowReset {
+  inline bool OnReleaseAll(bool isThisStrong, bool isAnyStrong) const {
+    (void)isThisStrong;
+    (void)isAnyStrong;
+    return true;
+  }
+  inline bool OnResetAll(bool isThisStrong, bool isAnyStrong) const {
+    (void)isThisStrong;
+    (void)isAnyStrong;
+    return true;
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -326,18 +316,17 @@ struct AllowReset {
 ///   release under any circumstance.
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class P>
-struct NeverReset {
-    inline bool OnReleaseAll(bool isThisStrong, bool isAnyStrong) const {
-        (void)isThisStrong;
-        (void)isAnyStrong;
-        return false;
-    }
-    inline bool OnResetAll(bool isThisStrong, bool isAnyStrong) const {
-        (void)isThisStrong;
-        (void)isAnyStrong;
-        return false;
-    }
+template <class P> struct NeverReset {
+  inline bool OnReleaseAll(bool isThisStrong, bool isAnyStrong) const {
+    (void)isThisStrong;
+    (void)isAnyStrong;
+    return false;
+  }
+  inline bool OnResetAll(bool isThisStrong, bool isAnyStrong) const {
+    (void)isThisStrong;
+    (void)isAnyStrong;
+    return false;
+  }
 };
 
 // ----------------------------------------------------------------------------
@@ -361,63 +350,61 @@ namespace Private {
 ////////////////////////////////////////////////////////////////////////////////
 
 class LOKI_EXPORT TwoRefCountInfo {
-   public:
-    inline explicit TwoRefCountInfo(bool strong)
-        : m_pointer(0),
-          m_strongCount(strong ? 1 : 0),
-          m_weakCount(strong ? 0 : 1) {}
+public:
+  inline explicit TwoRefCountInfo(bool strong)
+      : m_pointer(0), m_strongCount(strong ? 1 : 0),
+        m_weakCount(strong ? 0 : 1) {}
 
-    inline TwoRefCountInfo(void* p, bool strong)
-        : m_pointer(p),
-          m_strongCount(strong ? 1 : 0),
-          m_weakCount(strong ? 0 : 1) {}
+  inline TwoRefCountInfo(void* p, bool strong)
+      : m_pointer(p), m_strongCount(strong ? 1 : 0),
+        m_weakCount(strong ? 0 : 1) {}
 
-    inline ~TwoRefCountInfo(void) {
-        assert(0 == m_strongCount);
-        assert(0 == m_weakCount);
-    }
+  inline ~TwoRefCountInfo(void) {
+    assert(0 == m_strongCount);
+    assert(0 == m_weakCount);
+  }
 
-    inline bool HasStrongPointer(void) const { return (0 < m_strongCount); }
+  inline bool HasStrongPointer(void) const { return (0 < m_strongCount); }
 
-    inline bool HasWeakPointer(void) const { return (0 < m_weakCount); }
+  inline bool HasWeakPointer(void) const { return (0 < m_weakCount); }
 
-    inline void IncStrongCount(void) { ++m_strongCount; }
+  inline void IncStrongCount(void) { ++m_strongCount; }
 
-    inline void IncWeakCount(void) { ++m_weakCount; }
+  inline void IncWeakCount(void) { ++m_weakCount; }
 
-    inline bool DecStrongCount(void) {
-        assert(0 < m_strongCount);
-        --m_strongCount;
-        const bool isZero = (0 == m_strongCount);
-        return isZero;
-    }
+  inline bool DecStrongCount(void) {
+    assert(0 < m_strongCount);
+    --m_strongCount;
+    const bool isZero = (0 == m_strongCount);
+    return isZero;
+  }
 
-    inline void DecWeakCount(void) {
-        assert(0 < m_weakCount);
-        --m_weakCount;
-    }
+  inline void DecWeakCount(void) {
+    assert(0 < m_weakCount);
+    --m_weakCount;
+  }
 
-    inline void ZapPointer(void) { m_pointer = 0; }
+  inline void ZapPointer(void) { m_pointer = 0; }
 
-    void SetPointer(void* p) { m_pointer = p; }
+  void SetPointer(void* p) { m_pointer = p; }
 
-    inline void* GetPointer(void) const { return m_pointer; }
+  inline void* GetPointer(void) const { return m_pointer; }
 
-    inline void*& GetPointerRef(void) const {
-        return const_cast<void*&>(m_pointer);
-    }
+  inline void*& GetPointerRef(void) const {
+    return const_cast<void*&>(m_pointer);
+  }
 
-   private:
-    /// Default constructor not implemented.
-    TwoRefCountInfo(void);
-    /// Copy-constructor not implemented.
-    TwoRefCountInfo(const TwoRefCountInfo&);
-    /// Copy-assignment operator not implemented.
-    TwoRefCountInfo& operator=(const TwoRefCountInfo&);
+private:
+  /// Default constructor not implemented.
+  TwoRefCountInfo(void);
+  /// Copy-constructor not implemented.
+  TwoRefCountInfo(const TwoRefCountInfo&);
+  /// Copy-assignment operator not implemented.
+  TwoRefCountInfo& operator=(const TwoRefCountInfo&);
 
-    void* m_pointer;
-    unsigned int m_strongCount;
-    unsigned int m_weakCount;
+  void* m_pointer;
+  unsigned int m_strongCount;
+  unsigned int m_weakCount;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -433,58 +420,58 @@ class LOKI_EXPORT TwoRefCountInfo {
 ////////////////////////////////////////////////////////////////////////////////
 
 class LOKI_EXPORT OneOwnerRefCountInfo {
-   public:
-    explicit OneOwnerRefCountInfo(SingleOwnerRefCount* ptr);
+public:
+  explicit OneOwnerRefCountInfo(SingleOwnerRefCount* ptr);
 
-    OneOwnerRefCountInfo(const void* p, SingleOwnerRefCount* ptr);
+  OneOwnerRefCountInfo(const void* p, SingleOwnerRefCount* ptr);
 
-    inline ~OneOwnerRefCountInfo(void) {
-        assert(NULL == m_strongPtr);
-        assert(0 == m_weakCount);
-    }
+  inline ~OneOwnerRefCountInfo(void) {
+    assert(NULL == m_strongPtr);
+    assert(0 == m_weakCount);
+  }
 
-    inline bool HasStrongPointer(void) const { return (NULL != m_strongPtr); }
+  inline bool HasStrongPointer(void) const { return (NULL != m_strongPtr); }
 
-    inline const SingleOwnerRefCount* GetStrongCoPointer(void) const {
-        return m_strongPtr;
-    }
+  inline const SingleOwnerRefCount* GetStrongCoPointer(void) const {
+    return m_strongPtr;
+  }
 
-    inline SingleOwnerRefCount* GetStrongCoPointer(void) { return m_strongPtr; }
+  inline SingleOwnerRefCount* GetStrongCoPointer(void) { return m_strongPtr; }
 
-    void SetStrongCoPtr(SingleOwnerRefCount* ptr);
+  void SetStrongCoPtr(SingleOwnerRefCount* ptr);
 
-    inline bool HasWeakPointer(void) const { return (0 < m_weakCount); }
+  inline bool HasWeakPointer(void) const { return (0 < m_weakCount); }
 
-    inline unsigned int GetWeakCount(void) const { return m_weakCount; }
+  inline unsigned int GetWeakCount(void) const { return m_weakCount; }
 
-    inline void IncWeakCount(void) { ++m_weakCount; }
+  inline void IncWeakCount(void) { ++m_weakCount; }
 
-    inline void DecWeakCount(void) {
-        assert(0 < m_weakCount);
-        --m_weakCount;
-    }
+  inline void DecWeakCount(void) {
+    assert(0 < m_weakCount);
+    --m_weakCount;
+  }
 
-    inline void ZapPointer(void) { m_pointer = NULL; }
+  inline void ZapPointer(void) { m_pointer = NULL; }
 
-    void SetPointer(void* p) { m_pointer = p; }
+  void SetPointer(void* p) { m_pointer = p; }
 
-    inline void* GetPointer(void) const { return const_cast<void*>(m_pointer); }
+  inline void* GetPointer(void) const { return const_cast<void*>(m_pointer); }
 
-    inline void*& GetPointerRef(void) const {
-        return const_cast<void*&>(m_pointer);
-    }
+  inline void*& GetPointerRef(void) const {
+    return const_cast<void*&>(m_pointer);
+  }
 
-   private:
-    /// Default constructor not implemented.
-    OneOwnerRefCountInfo(void);
-    /// Copy constructor not implemented.
-    OneOwnerRefCountInfo(const OneOwnerRefCountInfo&);
-    /// Copy-assignment operator not implemented.
-    OneOwnerRefCountInfo& operator=(const OneOwnerRefCountInfo&);
+private:
+  /// Default constructor not implemented.
+  OneOwnerRefCountInfo(void);
+  /// Copy constructor not implemented.
+  OneOwnerRefCountInfo(const OneOwnerRefCountInfo&);
+  /// Copy-assignment operator not implemented.
+  OneOwnerRefCountInfo& operator=(const OneOwnerRefCountInfo&);
 
-    const void* m_pointer;
-    SingleOwnerRefCount* m_strongPtr;
-    unsigned int m_weakCount;
+  const void* m_pointer;
+  SingleOwnerRefCount* m_strongPtr;
+  unsigned int m_weakCount;
 };
 
 #if defined(LOKI_OBJECT_LEVEL_THREADING) || defined(LOKI_CLASS_LEVEL_THREADING)
@@ -509,87 +496,85 @@ class LOKI_EXPORT OneOwnerRefCountInfo {
 
 class LOKI_EXPORT LockableTwoRefCountInfo
     : private Loki::Private::TwoRefCountInfo {
-   public:
-    inline explicit LockableTwoRefCountInfo(bool strong)
-        : TwoRefCountInfo(strong), m_Mutex() {}
+public:
+  inline explicit LockableTwoRefCountInfo(bool strong)
+      : TwoRefCountInfo(strong), m_Mutex() {}
 
-    LockableTwoRefCountInfo(void* p, bool strong)
-        : TwoRefCountInfo(p, strong), m_Mutex() {}
+  LockableTwoRefCountInfo(void* p, bool strong)
+      : TwoRefCountInfo(p, strong), m_Mutex() {}
 
-    inline ~LockableTwoRefCountInfo(void) {}
+  inline ~LockableTwoRefCountInfo(void) {}
 
-    inline void Lock(void) const { m_Mutex.Lock(); }
+  inline void Lock(void) const { m_Mutex.Lock(); }
 
-    inline void Unlock(void) const { m_Mutex.Unlock(); }
+  inline void Unlock(void) const { m_Mutex.Unlock(); }
 
-    inline bool HasStrongPointer(void) const {
-        m_Mutex.Lock();
-        const bool has = TwoRefCountInfo::HasStrongPointer();
-        m_Mutex.Unlock();
-        return has;
-    }
+  inline bool HasStrongPointer(void) const {
+    m_Mutex.Lock();
+    const bool has = TwoRefCountInfo::HasStrongPointer();
+    m_Mutex.Unlock();
+    return has;
+  }
 
-    inline bool HasWeakPointer(void) const {
-        m_Mutex.Lock();
-        const bool has = TwoRefCountInfo::HasWeakPointer();
-        m_Mutex.Unlock();
-        return has;
-    }
+  inline bool HasWeakPointer(void) const {
+    m_Mutex.Lock();
+    const bool has = TwoRefCountInfo::HasWeakPointer();
+    m_Mutex.Unlock();
+    return has;
+  }
 
-    inline void IncStrongCount(void) {
-        m_Mutex.Lock();
-        TwoRefCountInfo::IncStrongCount();
-        m_Mutex.Unlock();
-    }
+  inline void IncStrongCount(void) {
+    m_Mutex.Lock();
+    TwoRefCountInfo::IncStrongCount();
+    m_Mutex.Unlock();
+  }
 
-    inline void IncWeakCount(void) {
-        m_Mutex.Lock();
-        TwoRefCountInfo::IncWeakCount();
-        m_Mutex.Unlock();
-    }
+  inline void IncWeakCount(void) {
+    m_Mutex.Lock();
+    TwoRefCountInfo::IncWeakCount();
+    m_Mutex.Unlock();
+  }
 
-    inline bool DecStrongCount(void) {
-        m_Mutex.Lock();
-        const bool isZero = TwoRefCountInfo::DecStrongCount();
-        m_Mutex.Unlock();
-        return isZero;
-    }
+  inline bool DecStrongCount(void) {
+    m_Mutex.Lock();
+    const bool isZero = TwoRefCountInfo::DecStrongCount();
+    m_Mutex.Unlock();
+    return isZero;
+  }
 
-    inline void DecWeakCount(void) {
-        m_Mutex.Lock();
-        TwoRefCountInfo::DecWeakCount();
-        m_Mutex.Unlock();
-    }
+  inline void DecWeakCount(void) {
+    m_Mutex.Lock();
+    TwoRefCountInfo::DecWeakCount();
+    m_Mutex.Unlock();
+  }
 
-    inline void ZapPointer(void) {
-        m_Mutex.Lock();
-        TwoRefCountInfo::ZapPointer();
-        m_Mutex.Unlock();
-    }
+  inline void ZapPointer(void) {
+    m_Mutex.Lock();
+    TwoRefCountInfo::ZapPointer();
+    m_Mutex.Unlock();
+  }
 
-    void SetPointer(void* p) {
-        m_Mutex.Lock();
-        TwoRefCountInfo::SetPointer(p);
-        m_Mutex.Unlock();
-    }
+  void SetPointer(void* p) {
+    m_Mutex.Lock();
+    TwoRefCountInfo::SetPointer(p);
+    m_Mutex.Unlock();
+  }
 
-    inline void* GetPointer(void) const {
-        return TwoRefCountInfo::GetPointer();
-    }
+  inline void* GetPointer(void) const { return TwoRefCountInfo::GetPointer(); }
 
-    inline void*& GetPointerRef(void) const {
-        return TwoRefCountInfo::GetPointerRef();
-    }
+  inline void*& GetPointerRef(void) const {
+    return TwoRefCountInfo::GetPointerRef();
+  }
 
-   private:
-    /// Default constructor is not available.
-    LockableTwoRefCountInfo(void);
-    /// Copy constructor is not available.
-    LockableTwoRefCountInfo(const LockableTwoRefCountInfo&);
-    /// Copy-assignment operator is not available.
-    LockableTwoRefCountInfo& operator=(const LockableTwoRefCountInfo&);
+private:
+  /// Default constructor is not available.
+  LockableTwoRefCountInfo(void);
+  /// Copy constructor is not available.
+  LockableTwoRefCountInfo(const LockableTwoRefCountInfo&);
+  /// Copy-assignment operator is not available.
+  LockableTwoRefCountInfo& operator=(const LockableTwoRefCountInfo&);
 
-    mutable LOKI_DEFAULT_MUTEX m_Mutex;
+  mutable LOKI_DEFAULT_MUTEX m_Mutex;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -613,110 +598,109 @@ class LOKI_EXPORT LockableTwoRefCountInfo
 
 class LOKI_EXPORT Lockable1OwnerRefCountInfo
     : private Loki::Private::OneOwnerRefCountInfo {
-   public:
-    explicit Lockable1OwnerRefCountInfo(Lockable1OwnerRefCount* ptr)
-        : OneOwnerRefCountInfo(reinterpret_cast<SingleOwnerRefCount*>(ptr)),
-          m_Mutex() {}
+public:
+  explicit Lockable1OwnerRefCountInfo(Lockable1OwnerRefCount* ptr)
+      : OneOwnerRefCountInfo(reinterpret_cast<SingleOwnerRefCount*>(ptr)),
+        m_Mutex() {}
 
-    Lockable1OwnerRefCountInfo(const void* p, Lockable1OwnerRefCount* ptr)
-        : OneOwnerRefCountInfo(p, reinterpret_cast<SingleOwnerRefCount*>(ptr)),
-          m_Mutex() {}
+  Lockable1OwnerRefCountInfo(const void* p, Lockable1OwnerRefCount* ptr)
+      : OneOwnerRefCountInfo(p, reinterpret_cast<SingleOwnerRefCount*>(ptr)),
+        m_Mutex() {}
 
-    inline ~Lockable1OwnerRefCountInfo(void) {}
+  inline ~Lockable1OwnerRefCountInfo(void) {}
 
-    inline void Lock(void) const { m_Mutex.Lock(); }
+  inline void Lock(void) const { m_Mutex.Lock(); }
 
-    inline void Unlock(void) const { m_Mutex.Unlock(); }
+  inline void Unlock(void) const { m_Mutex.Unlock(); }
 
-    inline const Lockable1OwnerRefCount* GetStrongCoPointer(void) const {
-        m_Mutex.Lock();
-        const SingleOwnerRefCount* ptr =
-            OneOwnerRefCountInfo::GetStrongCoPointer();
-        m_Mutex.Unlock();
-        return reinterpret_cast<const Lockable1OwnerRefCount*>(ptr);
-    }
+  inline const Lockable1OwnerRefCount* GetStrongCoPointer(void) const {
+    m_Mutex.Lock();
+    const SingleOwnerRefCount* ptr = OneOwnerRefCountInfo::GetStrongCoPointer();
+    m_Mutex.Unlock();
+    return reinterpret_cast<const Lockable1OwnerRefCount*>(ptr);
+  }
 
-    inline Lockable1OwnerRefCount* GetStrongCoPointer(void) {
-        m_Mutex.Lock();
-        SingleOwnerRefCount* ptr = OneOwnerRefCountInfo::GetStrongCoPointer();
-        m_Mutex.Unlock();
-        return reinterpret_cast<Lockable1OwnerRefCount*>(ptr);
-    }
+  inline Lockable1OwnerRefCount* GetStrongCoPointer(void) {
+    m_Mutex.Lock();
+    SingleOwnerRefCount* ptr = OneOwnerRefCountInfo::GetStrongCoPointer();
+    m_Mutex.Unlock();
+    return reinterpret_cast<Lockable1OwnerRefCount*>(ptr);
+  }
 
-    inline void SetStrongCoPtr(Lockable1OwnerRefCount* ptr) {
-        m_Mutex.Lock();
-        SingleOwnerRefCount* p = reinterpret_cast<SingleOwnerRefCount*>(ptr);
-        OneOwnerRefCountInfo::SetStrongCoPtr(p);
-        m_Mutex.Unlock();
-    }
+  inline void SetStrongCoPtr(Lockable1OwnerRefCount* ptr) {
+    m_Mutex.Lock();
+    SingleOwnerRefCount* p = reinterpret_cast<SingleOwnerRefCount*>(ptr);
+    OneOwnerRefCountInfo::SetStrongCoPtr(p);
+    m_Mutex.Unlock();
+  }
 
-    inline bool HasStrongPointer(void) const {
-        m_Mutex.Lock();
-        const bool has = OneOwnerRefCountInfo::HasStrongPointer();
-        m_Mutex.Unlock();
-        return has;
-    }
+  inline bool HasStrongPointer(void) const {
+    m_Mutex.Lock();
+    const bool has = OneOwnerRefCountInfo::HasStrongPointer();
+    m_Mutex.Unlock();
+    return has;
+  }
 
-    inline unsigned int GetWeakCount(void) const {
-        m_Mutex.Lock();
-        const unsigned int weakCount = OneOwnerRefCountInfo::HasWeakPointer();
-        m_Mutex.Unlock();
-        return weakCount;
-    }
+  inline unsigned int GetWeakCount(void) const {
+    m_Mutex.Lock();
+    const unsigned int weakCount = OneOwnerRefCountInfo::HasWeakPointer();
+    m_Mutex.Unlock();
+    return weakCount;
+  }
 
-    inline bool HasWeakPointer(void) const {
-        m_Mutex.Lock();
-        const bool has = OneOwnerRefCountInfo::HasWeakPointer();
-        m_Mutex.Unlock();
-        return has;
-    }
+  inline bool HasWeakPointer(void) const {
+    m_Mutex.Lock();
+    const bool has = OneOwnerRefCountInfo::HasWeakPointer();
+    m_Mutex.Unlock();
+    return has;
+  }
 
-    inline void IncWeakCount(void) {
-        m_Mutex.Lock();
-        OneOwnerRefCountInfo::IncWeakCount();
-        m_Mutex.Unlock();
-    }
+  inline void IncWeakCount(void) {
+    m_Mutex.Lock();
+    OneOwnerRefCountInfo::IncWeakCount();
+    m_Mutex.Unlock();
+  }
 
-    inline void DecWeakCount(void) {
-        m_Mutex.Lock();
-        OneOwnerRefCountInfo::DecWeakCount();
-        m_Mutex.Unlock();
-    }
+  inline void DecWeakCount(void) {
+    m_Mutex.Lock();
+    OneOwnerRefCountInfo::DecWeakCount();
+    m_Mutex.Unlock();
+  }
 
-    inline void ZapPointer(void) {
-        m_Mutex.Lock();
-        OneOwnerRefCountInfo::ZapPointer();
-        m_Mutex.Unlock();
-    }
+  inline void ZapPointer(void) {
+    m_Mutex.Lock();
+    OneOwnerRefCountInfo::ZapPointer();
+    m_Mutex.Unlock();
+  }
 
-    void SetPointer(void* p) {
-        m_Mutex.Lock();
-        OneOwnerRefCountInfo::SetPointer(p);
-        m_Mutex.Unlock();
-    }
+  void SetPointer(void* p) {
+    m_Mutex.Lock();
+    OneOwnerRefCountInfo::SetPointer(p);
+    m_Mutex.Unlock();
+  }
 
-    inline void* GetPointer(void) const {
-        return OneOwnerRefCountInfo::GetPointer();
-    }
+  inline void* GetPointer(void) const {
+    return OneOwnerRefCountInfo::GetPointer();
+  }
 
-    inline void*& GetPointerRef(void) const {
-        return OneOwnerRefCountInfo::GetPointerRef();
-    }
+  inline void*& GetPointerRef(void) const {
+    return OneOwnerRefCountInfo::GetPointerRef();
+  }
 
-   private:
-    /// Default constructor is not available.
-    Lockable1OwnerRefCountInfo(void);
-    /// Copy constructor is not available.
-    Lockable1OwnerRefCountInfo(const Lockable1OwnerRefCountInfo&);
-    /// Copy-assignment operator is not available.
-    Lockable1OwnerRefCountInfo& operator=(const Lockable1OwnerRefCountInfo&);
+private:
+  /// Default constructor is not available.
+  Lockable1OwnerRefCountInfo(void);
+  /// Copy constructor is not available.
+  Lockable1OwnerRefCountInfo(const Lockable1OwnerRefCountInfo&);
+  /// Copy-assignment operator is not available.
+  Lockable1OwnerRefCountInfo& operator=(const Lockable1OwnerRefCountInfo&);
 
-    mutable LOKI_DEFAULT_MUTEX m_Mutex;
+  mutable LOKI_DEFAULT_MUTEX m_Mutex;
 };
 
-#endif  // if object-level-locking or class-level-locking
+#endif // if object-level-locking or class-level-locking
 
-}  // end namespace Private
+} // end namespace Private
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \class TwoRefCounts
@@ -730,56 +714,53 @@ class LOKI_EXPORT Lockable1OwnerRefCountInfo
 ////////////////////////////////////////////////////////////////////////////////
 
 class LOKI_EXPORT TwoRefCounts {
-   protected:
-    explicit TwoRefCounts(bool strong);
+protected:
+  explicit TwoRefCounts(bool strong);
 
-    TwoRefCounts(const void* p, bool strong);
+  TwoRefCounts(const void* p, bool strong);
 
-    TwoRefCounts(const TwoRefCounts& rhs, bool strong)
-        : m_counts(rhs.m_counts) {
-        Increment(strong);
-    }
+  TwoRefCounts(const TwoRefCounts& rhs, bool strong) : m_counts(rhs.m_counts) {
+    Increment(strong);
+  }
 
-    TwoRefCounts(const TwoRefCounts& rhs, bool isNull, bool strong);
+  TwoRefCounts(const TwoRefCounts& rhs, bool isNull, bool strong);
 
-    /** The destructor does not need to do anything since the call to
-     ZapPointer inside StrongPtr::~StrongPtr will do the cleanup which
-     this dtor would have done.
-     */
-    inline ~TwoRefCounts(void) {}
+  /** The destructor does not need to do anything since the call to
+   ZapPointer inside StrongPtr::~StrongPtr will do the cleanup which
+   this dtor would have done.
+   */
+  inline ~TwoRefCounts(void) {}
 
-    inline bool Release(bool strong) { return Decrement(strong); }
+  inline bool Release(bool strong) { return Decrement(strong); }
 
-    inline bool HasStrongPointer(void) const {
-        return m_counts->HasStrongPointer();
-    }
+  inline bool HasStrongPointer(void) const {
+    return m_counts->HasStrongPointer();
+  }
 
-    void Swap(TwoRefCounts& rhs);
+  void Swap(TwoRefCounts& rhs);
 
-    void SetPointer(void* p) { m_counts->SetPointer(p); }
+  void SetPointer(void* p) { m_counts->SetPointer(p); }
 
-    void ZapPointer(void);
+  void ZapPointer(void);
 
-    inline void*& GetPointerRef(void) const {
-        return m_counts->GetPointerRef();
-    }
+  inline void*& GetPointerRef(void) const { return m_counts->GetPointerRef(); }
 
-    inline void* GetPointer(void) const { return m_counts->GetPointer(); }
+  inline void* GetPointer(void) const { return m_counts->GetPointer(); }
 
-   private:
-    /// Default constructor is not implemented.
-    TwoRefCounts(void);
-    /// Copy constructor is not implemented.
-    TwoRefCounts(const TwoRefCounts&);
-    /// Copy-assignment operator is not implemented.
-    TwoRefCounts& operator=(const TwoRefCounts&);
+private:
+  /// Default constructor is not implemented.
+  TwoRefCounts(void);
+  /// Copy constructor is not implemented.
+  TwoRefCounts(const TwoRefCounts&);
+  /// Copy-assignment operator is not implemented.
+  TwoRefCounts& operator=(const TwoRefCounts&);
 
-    void Increment(bool strong);
+  void Increment(bool strong);
 
-    bool Decrement(bool strong);
+  bool Decrement(bool strong);
 
-    /// Pointer to all shared data.
-    Loki::Private::TwoRefCountInfo* m_counts;
+  /// Pointer to all shared data.
+  Loki::Private::TwoRefCountInfo* m_counts;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -808,51 +789,50 @@ class LOKI_EXPORT TwoRefCounts {
 ////////////////////////////////////////////////////////////////////////////////
 
 class LOKI_EXPORT SingleOwnerRefCount {
-   protected:
-    explicit SingleOwnerRefCount(bool strong);
+protected:
+  explicit SingleOwnerRefCount(bool strong);
 
-    SingleOwnerRefCount(const void* p, bool strong);
+  SingleOwnerRefCount(const void* p, bool strong);
 
-    SingleOwnerRefCount(const SingleOwnerRefCount& rhs, bool strong);
+  SingleOwnerRefCount(const SingleOwnerRefCount& rhs, bool strong);
 
-    SingleOwnerRefCount(const SingleOwnerRefCount& rhs, bool isNull,
-                        bool strong);
+  SingleOwnerRefCount(const SingleOwnerRefCount& rhs, bool isNull, bool strong);
 
-    /** The destructor should not anything since the call to ZapPointer inside
-     StrongPtr::~StrongPtr will do the cleanup which this dtor would have done.
-     By the time the dtor is called, the underlying pointer, m_info, is NULL.
-     */
-    inline ~SingleOwnerRefCount(void) {}
+  /** The destructor should not anything since the call to ZapPointer inside
+   StrongPtr::~StrongPtr will do the cleanup which this dtor would have done.
+   By the time the dtor is called, the underlying pointer, m_info, is NULL.
+   */
+  inline ~SingleOwnerRefCount(void) {}
 
-    bool Release(bool strong);
+  bool Release(bool strong);
 
-    inline bool HasStrongPointer(void) const {
-        return (NULL != m_info->GetStrongCoPointer());
-    }
+  inline bool HasStrongPointer(void) const {
+    return (NULL != m_info->GetStrongCoPointer());
+  }
 
-    void Swap(SingleOwnerRefCount& rhs);
+  void Swap(SingleOwnerRefCount& rhs);
 
-    void SetPointer(void* p);
+  void SetPointer(void* p);
 
-    void ZapPointer(void);
+  void ZapPointer(void);
 
-    inline void* GetPointer(void) const { return m_info->GetPointer(); }
+  inline void* GetPointer(void) const { return m_info->GetPointer(); }
 
-    inline void*& GetPointerRef(void) const { return m_info->GetPointerRef(); }
+  inline void*& GetPointerRef(void) const { return m_info->GetPointerRef(); }
 
-   private:
-    /// Default constructor is not implemented.
-    SingleOwnerRefCount(void);
-    /// Copy constructor is not implemented.
-    SingleOwnerRefCount(const SingleOwnerRefCount&);
-    /// Copy-assignment operator is not implemented.
-    SingleOwnerRefCount& operator=(const SingleOwnerRefCount&);
+private:
+  /// Default constructor is not implemented.
+  SingleOwnerRefCount(void);
+  /// Copy constructor is not implemented.
+  SingleOwnerRefCount(const SingleOwnerRefCount&);
+  /// Copy-assignment operator is not implemented.
+  SingleOwnerRefCount& operator=(const SingleOwnerRefCount&);
 
-    inline bool IsStrong(void) const {
-        return (this == m_info->GetStrongCoPointer());
-    }
+  inline bool IsStrong(void) const {
+    return (this == m_info->GetStrongCoPointer());
+  }
 
-    ::Loki::Private::OneOwnerRefCountInfo* m_info;
+  ::Loki::Private::OneOwnerRefCountInfo* m_info;
 };
 
 #if defined(LOKI_OBJECT_LEVEL_THREADING) || defined(LOKI_CLASS_LEVEL_THREADING)
@@ -873,119 +853,113 @@ class LOKI_EXPORT SingleOwnerRefCount {
 ////////////////////////////////////////////////////////////////////////////////
 
 class LOKI_EXPORT LockableTwoRefCounts {
-    typedef SmallValueObject< ::Loki::ClassLevelLockable>
-        ThreadSafePointerAllocator;
+  typedef SmallValueObject<::Loki::ClassLevelLockable>
+      ThreadSafePointerAllocator;
 
-   protected:
-    explicit LockableTwoRefCounts(bool strong) : m_counts(NULL) {
-        void* temp = ThreadSafePointerAllocator::operator new(
-            sizeof(Loki::Private::LockableTwoRefCountInfo));
+protected:
+  explicit LockableTwoRefCounts(bool strong) : m_counts(NULL) {
+    void* temp = ThreadSafePointerAllocator::operator new(
+        sizeof(Loki::Private::LockableTwoRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-        assert(temp != 0);
+    assert(temp != 0);
 #endif
-        m_counts = new (temp) Loki::Private::LockableTwoRefCountInfo(strong);
-    }
+    m_counts = new (temp) Loki::Private::LockableTwoRefCountInfo(strong);
+  }
 
-    LockableTwoRefCounts(const void* p, bool strong) : m_counts(NULL) {
-        void* temp = ThreadSafePointerAllocator::operator new(
-            sizeof(Loki::Private::LockableTwoRefCountInfo));
+  LockableTwoRefCounts(const void* p, bool strong) : m_counts(NULL) {
+    void* temp = ThreadSafePointerAllocator::operator new(
+        sizeof(Loki::Private::LockableTwoRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-        assert(temp != 0);
+    assert(temp != 0);
 #endif
-        void* p2 = const_cast<void*>(p);
-        m_counts =
-            new (temp) Loki::Private::LockableTwoRefCountInfo(p2, strong);
-    }
+    void* p2 = const_cast<void*>(p);
+    m_counts = new (temp) Loki::Private::LockableTwoRefCountInfo(p2, strong);
+  }
 
-    LockableTwoRefCounts(const LockableTwoRefCounts& rhs, bool strong)
-        : m_counts(rhs.m_counts) {
-        Increment(strong);
-    }
+  LockableTwoRefCounts(const LockableTwoRefCounts& rhs, bool strong)
+      : m_counts(rhs.m_counts) {
+    Increment(strong);
+  }
 
-    LockableTwoRefCounts(const LockableTwoRefCounts& rhs, bool isNull,
-                         bool strong)
-        : m_counts((isNull) ? NULL : rhs.m_counts) {
-        if (isNull) {
-            void* temp = ThreadSafePointerAllocator::operator new(
-                sizeof(Loki::Private::LockableTwoRefCountInfo));
+  LockableTwoRefCounts(const LockableTwoRefCounts& rhs, bool isNull,
+                       bool strong)
+      : m_counts((isNull) ? NULL : rhs.m_counts) {
+    if (isNull) {
+      void* temp = ThreadSafePointerAllocator::operator new(
+          sizeof(Loki::Private::LockableTwoRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-            assert(temp != 0);
+      assert(temp != 0);
 #endif
-            m_counts =
-                new (temp) Loki::Private::LockableTwoRefCountInfo(strong);
-        } else {
-            Increment(strong);
-        }
+      m_counts = new (temp) Loki::Private::LockableTwoRefCountInfo(strong);
+    } else {
+      Increment(strong);
     }
+  }
 
-    /** The destructor does not need to do anything since the call to
-     ZapPointer inside StrongPtr::~StrongPtr will do the cleanup which
-     this dtor would have done.
-     */
-    inline ~LockableTwoRefCounts(void) {}
+  /** The destructor does not need to do anything since the call to
+   ZapPointer inside StrongPtr::~StrongPtr will do the cleanup which
+   this dtor would have done.
+   */
+  inline ~LockableTwoRefCounts(void) {}
 
-    inline void Lock(void) const { m_counts->Lock(); }
+  inline void Lock(void) const { m_counts->Lock(); }
 
-    inline void Unlock(void) const { m_counts->Unlock(); }
+  inline void Unlock(void) const { m_counts->Unlock(); }
 
-    inline bool Release(bool strong) { return Decrement(strong); }
+  inline bool Release(bool strong) { return Decrement(strong); }
 
-    void Increment(bool strong) {
-        if (strong) {
-            m_counts->IncStrongCount();
-        } else {
-            m_counts->IncWeakCount();
-        }
+  void Increment(bool strong) {
+    if (strong) {
+      m_counts->IncStrongCount();
+    } else {
+      m_counts->IncWeakCount();
     }
+  }
 
-    bool Decrement(bool strong) {
-        bool noStrongPointers = false;
-        if (strong) {
-            noStrongPointers = m_counts->DecStrongCount();
-        } else {
-            m_counts->DecWeakCount();
-            noStrongPointers = !m_counts->HasStrongPointer();
-        }
-        return noStrongPointers;
+  bool Decrement(bool strong) {
+    bool noStrongPointers = false;
+    if (strong) {
+      noStrongPointers = m_counts->DecStrongCount();
+    } else {
+      m_counts->DecWeakCount();
+      noStrongPointers = !m_counts->HasStrongPointer();
     }
+    return noStrongPointers;
+  }
 
-    bool HasStrongPointer(void) const { return m_counts->HasStrongPointer(); }
+  bool HasStrongPointer(void) const { return m_counts->HasStrongPointer(); }
 
-    void Swap(LockableTwoRefCounts& rhs) {
-        ::std::swap(m_counts, rhs.m_counts);
-    }
+  void Swap(LockableTwoRefCounts& rhs) { ::std::swap(m_counts, rhs.m_counts); }
 
-    void SetPointer(void* p) { m_counts->SetPointer(p); }
+  void SetPointer(void* p) { m_counts->SetPointer(p); }
 
-    void ZapPointer(void) {
+  void ZapPointer(void) {
 #ifdef DO_EXTRA_LOKI_TESTS
-        assert(!m_counts->HasStrongPointer());
+    assert(!m_counts->HasStrongPointer());
 #endif
-        if (m_counts->HasWeakPointer()) {
-            m_counts->ZapPointer();
-        } else {
-            ThreadSafePointerAllocator::operator delete(
-                m_counts, sizeof(Loki::Private::LockableTwoRefCountInfo));
-            m_counts = NULL;
-        }
+    if (m_counts->HasWeakPointer()) {
+      m_counts->ZapPointer();
+    } else {
+      ThreadSafePointerAllocator::operator delete(
+          m_counts, sizeof(Loki::Private::LockableTwoRefCountInfo));
+      m_counts = NULL;
     }
+  }
 
-    inline void* GetPointer(void) const { return m_counts->GetPointer(); }
+  inline void* GetPointer(void) const { return m_counts->GetPointer(); }
 
-    inline void*& GetPointerRef(void) const {
-        return m_counts->GetPointerRef();
-    }
+  inline void*& GetPointerRef(void) const { return m_counts->GetPointerRef(); }
 
-   private:
-    /// Default constructor is not implemented.
-    LockableTwoRefCounts(void);
-    /// Copy constructor is not implemented.
-    LockableTwoRefCounts(const LockableTwoRefCounts&);
-    /// Copy-assignment operator is not implemented.
-    LockableTwoRefCounts& operator=(const LockableTwoRefCounts&);
+private:
+  /// Default constructor is not implemented.
+  LockableTwoRefCounts(void);
+  /// Copy constructor is not implemented.
+  LockableTwoRefCounts(const LockableTwoRefCounts&);
+  /// Copy-assignment operator is not implemented.
+  LockableTwoRefCounts& operator=(const LockableTwoRefCounts&);
 
-    /// Pointer to all shared data.
-    Loki::Private::LockableTwoRefCountInfo* m_counts;
+  /// Pointer to all shared data.
+  Loki::Private::LockableTwoRefCountInfo* m_counts;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1016,167 +990,167 @@ class LOKI_EXPORT LockableTwoRefCounts {
 ////////////////////////////////////////////////////////////////////////////////
 
 class LOKI_EXPORT Lockable1OwnerRefCount {
-    typedef SmallValueObject< ::Loki::ClassLevelLockable>
-        ThreadSafePointerAllocator;
+  typedef SmallValueObject<::Loki::ClassLevelLockable>
+      ThreadSafePointerAllocator;
 
-   protected:
-    explicit Lockable1OwnerRefCount(bool strong) : m_info(NULL) {
-        assert(NULL != this);
+protected:
+  explicit Lockable1OwnerRefCount(bool strong) : m_info(NULL) {
+    assert(NULL != this);
 
-        void* temp = SmallObject<>::operator new(
-            sizeof(Loki::Private::Lockable1OwnerRefCountInfo));
+    void* temp = SmallObject<>::operator new(
+        sizeof(Loki::Private::Lockable1OwnerRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-        assert(temp != 0);
+    assert(temp != 0);
 #endif
 
-        Lockable1OwnerRefCount* ptr = (strong) ? this : NULL;
-        m_info = new (temp)::Loki::Private::Lockable1OwnerRefCountInfo(ptr);
-    }
+    Lockable1OwnerRefCount* ptr = (strong) ? this : NULL;
+    m_info = new (temp)::Loki::Private::Lockable1OwnerRefCountInfo(ptr);
+  }
 
-    Lockable1OwnerRefCount(const void* p, bool strong) : m_info(NULL) {
-        assert(NULL != this);
+  Lockable1OwnerRefCount(const void* p, bool strong) : m_info(NULL) {
+    assert(NULL != this);
 
-        void* temp = SmallObject<>::operator new(
-            sizeof(Loki::Private::Lockable1OwnerRefCountInfo));
+    void* temp = SmallObject<>::operator new(
+        sizeof(Loki::Private::Lockable1OwnerRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-        assert(temp != 0);
+    assert(temp != 0);
 #endif
 
-        Lockable1OwnerRefCount* ptr = (strong) ? this : NULL;
-        m_info = new (temp)::Loki::Private::Lockable1OwnerRefCountInfo(p, ptr);
+    Lockable1OwnerRefCount* ptr = (strong) ? this : NULL;
+    m_info = new (temp)::Loki::Private::Lockable1OwnerRefCountInfo(p, ptr);
+  }
+
+  Lockable1OwnerRefCount(const Lockable1OwnerRefCount& rhs, bool strong)
+      : m_info(rhs.m_info) {
+    assert(NULL != this);
+
+    if (strong && rhs.HasStrongPointer()) {
+      throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 
-    Lockable1OwnerRefCount(const Lockable1OwnerRefCount& rhs, bool strong)
-        : m_info(rhs.m_info) {
-        assert(NULL != this);
-
-        if (strong && rhs.HasStrongPointer()) {
-            throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
-        }
-
-        m_info = rhs.m_info;
-        if (strong) {
-            m_info->SetStrongCoPtr(this);
-        } else {
-            m_info->IncWeakCount();
-        }
+    m_info = rhs.m_info;
+    if (strong) {
+      m_info->SetStrongCoPtr(this);
+    } else {
+      m_info->IncWeakCount();
     }
+  }
 
-    Lockable1OwnerRefCount(const Lockable1OwnerRefCount& rhs, bool isNull,
-                           bool strong)
-        : m_info((isNull) ? NULL : rhs.m_info) {
-        assert(NULL != this);
+  Lockable1OwnerRefCount(const Lockable1OwnerRefCount& rhs, bool isNull,
+                         bool strong)
+      : m_info((isNull) ? NULL : rhs.m_info) {
+    assert(NULL != this);
 
-        if (isNull) {
-            void* temp = SmallObject<>::operator new(
-                sizeof(Loki::Private::Lockable1OwnerRefCountInfo));
+    if (isNull) {
+      void* temp = SmallObject<>::operator new(
+          sizeof(Loki::Private::Lockable1OwnerRefCountInfo));
 #ifdef DO_EXTRA_LOKI_TESTS
-            assert(temp != 0);
+      assert(temp != 0);
 #endif
 
-            Lockable1OwnerRefCount* ptr = (strong) ? this : NULL;
-            m_info = new (temp)::Loki::Private::Lockable1OwnerRefCountInfo(ptr);
-            return;
-        }
-
-        if (strong && rhs.HasStrongPointer()) {
-            throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
-        }
-
-        m_info = rhs.m_info;
-        if (strong) {
-            m_info->SetStrongCoPtr(this);
-        } else {
-            m_info->IncWeakCount();
-        }
+      Lockable1OwnerRefCount* ptr = (strong) ? this : NULL;
+      m_info = new (temp)::Loki::Private::Lockable1OwnerRefCountInfo(ptr);
+      return;
     }
 
-    /** The destructor does not need to do anything since the call to
-     ZapPointer inside StrongPtr::~StrongPtr will do the cleanup which
-     this dtor would have done.
-     */
-    inline ~Lockable1OwnerRefCount(void) {}
-
-    inline void Lock(void) const { m_info->Lock(); }
-
-    inline void Unlock(void) const { m_info->Unlock(); }
-
-    inline bool Release(bool strong) {
-        assert(NULL != this);
-        assert(strong == IsStrong());
-
-        if (strong) {
-            m_info->SetStrongCoPtr(NULL);
-            return true;
-        }
-
-        m_info->Lock();
-        assert(0 < m_info->GetWeakCount());
-        m_info->DecWeakCount();
-        const bool noOwner = (!m_info->HasStrongPointer());
-        const bool doRelease = ((0 == m_info->GetWeakCount()) && noOwner);
-        m_info->Unlock();
-        return doRelease;
+    if (strong && rhs.HasStrongPointer()) {
+      throw ::std::logic_error(StrongPtr_Single_Owner_Exception_Message);
     }
 
-    bool HasStrongPointer(void) const { return m_info->HasStrongPointer(); }
+    m_info = rhs.m_info;
+    if (strong) {
+      m_info->SetStrongCoPtr(this);
+    } else {
+      m_info->IncWeakCount();
+    }
+  }
 
-    void Swap(Lockable1OwnerRefCount& rhs) {
-        assert(NULL != this);
-        m_info->Lock();
-        rhs.m_info->Lock();
+  /** The destructor does not need to do anything since the call to
+   ZapPointer inside StrongPtr::~StrongPtr will do the cleanup which
+   this dtor would have done.
+   */
+  inline ~Lockable1OwnerRefCount(void) {}
 
-        if (IsStrong() && rhs.IsStrong()) {
-            // These two strong pointers are trading resources.
-            rhs.m_info->SetStrongCoPtr(this);
-            m_info->SetStrongCoPtr(&rhs);
-        }
-        ::std::swap(m_info, rhs.m_info);
-        m_info->Unlock();
-        rhs.m_info->Unlock();
+  inline void Lock(void) const { m_info->Lock(); }
+
+  inline void Unlock(void) const { m_info->Unlock(); }
+
+  inline bool Release(bool strong) {
+    assert(NULL != this);
+    assert(strong == IsStrong());
+
+    if (strong) {
+      m_info->SetStrongCoPtr(NULL);
+      return true;
     }
 
-    void SetPointer(void* p) {
-        assert(NULL != this);
-        if (IsStrong() || (1 == m_info->GetWeakCount())) {
-            // Only a strong pointer or the last weak pointer may change a
-            // resource.
-            m_info->SetPointer(p);
-        }
+    m_info->Lock();
+    assert(0 < m_info->GetWeakCount());
+    m_info->DecWeakCount();
+    const bool noOwner = (!m_info->HasStrongPointer());
+    const bool doRelease = ((0 == m_info->GetWeakCount()) && noOwner);
+    m_info->Unlock();
+    return doRelease;
+  }
+
+  bool HasStrongPointer(void) const { return m_info->HasStrongPointer(); }
+
+  void Swap(Lockable1OwnerRefCount& rhs) {
+    assert(NULL != this);
+    m_info->Lock();
+    rhs.m_info->Lock();
+
+    if (IsStrong() && rhs.IsStrong()) {
+      // These two strong pointers are trading resources.
+      rhs.m_info->SetStrongCoPtr(this);
+      m_info->SetStrongCoPtr(&rhs);
     }
+    ::std::swap(m_info, rhs.m_info);
+    m_info->Unlock();
+    rhs.m_info->Unlock();
+  }
 
-    void ZapPointer(void) {
-        assert(!m_info->HasStrongPointer());
-        if (m_info->HasWeakPointer()) {
-            m_info->ZapPointer();
-        } else {
-            SmallObject<>::operator delete(
-                m_info, sizeof(Loki::Private::Lockable1OwnerRefCountInfo));
-            m_info = NULL;
-        }
+  void SetPointer(void* p) {
+    assert(NULL != this);
+    if (IsStrong() || (1 == m_info->GetWeakCount())) {
+      // Only a strong pointer or the last weak pointer may change a
+      // resource.
+      m_info->SetPointer(p);
     }
+  }
 
-    inline void* GetPointer(void) const { return m_info->GetPointer(); }
-
-    inline void*& GetPointerRef(void) const { return m_info->GetPointerRef(); }
-
-   private:
-    /// Default constructor is not implemented.
-    Lockable1OwnerRefCount(void);
-    /// Copy constructor is not implemented.
-    Lockable1OwnerRefCount(const Lockable1OwnerRefCount&);
-    /// Copy-assignment operator is not implemented.
-    Lockable1OwnerRefCount& operator=(const Lockable1OwnerRefCount&);
-
-    inline bool IsStrong(void) const {
-        return (this == m_info->GetStrongCoPointer());
+  void ZapPointer(void) {
+    assert(!m_info->HasStrongPointer());
+    if (m_info->HasWeakPointer()) {
+      m_info->ZapPointer();
+    } else {
+      SmallObject<>::operator delete(
+          m_info, sizeof(Loki::Private::Lockable1OwnerRefCountInfo));
+      m_info = NULL;
     }
+  }
 
-    /// Pointer to shared info about resource.
-    ::Loki::Private::Lockable1OwnerRefCountInfo* m_info;
+  inline void* GetPointer(void) const { return m_info->GetPointer(); }
+
+  inline void*& GetPointerRef(void) const { return m_info->GetPointerRef(); }
+
+private:
+  /// Default constructor is not implemented.
+  Lockable1OwnerRefCount(void);
+  /// Copy constructor is not implemented.
+  Lockable1OwnerRefCount(const Lockable1OwnerRefCount&);
+  /// Copy-assignment operator is not implemented.
+  Lockable1OwnerRefCount& operator=(const Lockable1OwnerRefCount&);
+
+  inline bool IsStrong(void) const {
+    return (this == m_info->GetStrongCoPointer());
+  }
+
+  /// Pointer to shared info about resource.
+  ::Loki::Private::Lockable1OwnerRefCountInfo* m_info;
 };
 
-#endif  // if object-level-locking or class-level-locking
+#endif // if object-level-locking or class-level-locking
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \class TwoRefLinks
@@ -1189,65 +1163,65 @@ class LOKI_EXPORT Lockable1OwnerRefCount {
 ////////////////////////////////////////////////////////////////////////////////
 
 class LOKI_EXPORT TwoRefLinks {
-   protected:
-    inline explicit TwoRefLinks(bool strong)
-        : m_pointer(0), m_prev(this), m_next(this), m_strong(strong) {}
+protected:
+  inline explicit TwoRefLinks(bool strong)
+      : m_pointer(0), m_prev(this), m_next(this), m_strong(strong) {}
 
-    TwoRefLinks(const void* p, bool strong);
+  TwoRefLinks(const void* p, bool strong);
 
-    TwoRefLinks(const TwoRefLinks& rhs, bool strong);
+  TwoRefLinks(const TwoRefLinks& rhs, bool strong);
 
-    TwoRefLinks(const TwoRefLinks& rhs, bool isNull, bool strong);
+  TwoRefLinks(const TwoRefLinks& rhs, bool isNull, bool strong);
 
-    ~TwoRefLinks(void);
+  ~TwoRefLinks(void);
 
-    bool Release(bool strong);
+  bool Release(bool strong);
 
-    void Swap(TwoRefLinks& rhs);
+  void Swap(TwoRefLinks& rhs);
 
-    bool Merge(TwoRefLinks& rhs);
+  bool Merge(TwoRefLinks& rhs);
 
-    /// Returns pointer to next link in cycle is a strong pointer.
-    const TwoRefLinks* GetNextStrongPointer(void) const;
+  /// Returns pointer to next link in cycle is a strong pointer.
+  const TwoRefLinks* GetNextStrongPointer(void) const;
 
-    bool HasStrongPointer(void) const;
+  bool HasStrongPointer(void) const;
 
-    unsigned int GetStrongPointerCount(void) const;
+  unsigned int GetStrongPointerCount(void) const;
 
-    inline void ZapPointer(void) { ZapAllNodes(); }
+  inline void ZapPointer(void) { ZapAllNodes(); }
 
-    void SetPointer(void* p);
+  void SetPointer(void* p);
 
-    inline void* GetPointer(void) const { return m_pointer; }
+  inline void* GetPointer(void) const { return m_pointer; }
 
-    inline void*& GetPointerRef(void) const {
-        return const_cast<void*&>(m_pointer);
-    }
+  inline void*& GetPointerRef(void) const {
+    return const_cast<void*&>(m_pointer);
+  }
 
-    inline bool IsStrong(void) const { return m_strong; }
+  inline bool IsStrong(void) const { return m_strong; }
 
-   private:
-    static unsigned int CountPrevCycle(const TwoRefLinks* pThis);
-    static unsigned int CountNextCycle(const TwoRefLinks* pThis);
+private:
+  static unsigned int CountPrevCycle(const TwoRefLinks* pThis);
+  static unsigned int CountNextCycle(const TwoRefLinks* pThis);
 
-    /// Default constructor is not implemented.
-    TwoRefLinks(void);
-    /// Copy constructor is not implemented.
-    TwoRefLinks(const TwoRefLinks&);
-    /// Copy-assignment operator is not implemented.
-    TwoRefLinks& operator=(const TwoRefLinks&);
+  /// Default constructor is not implemented.
+  TwoRefLinks(void);
+  /// Copy constructor is not implemented.
+  TwoRefLinks(const TwoRefLinks&);
+  /// Copy-assignment operator is not implemented.
+  TwoRefLinks& operator=(const TwoRefLinks&);
 
-    bool HasPrevNode(const TwoRefLinks* p) const;
-    bool HasNextNode(const TwoRefLinks* p) const;
-    bool AllNodesHaveSamePointer(void) const;
-    void ZapAllNodes(void);
+  bool HasPrevNode(const TwoRefLinks* p) const;
+  bool HasNextNode(const TwoRefLinks* p) const;
+  bool AllNodesHaveSamePointer(void) const;
+  void ZapAllNodes(void);
 
-    bool IsValid(void) const;
+  bool IsValid(void) const;
 
-    void* m_pointer;
-    mutable TwoRefLinks* m_prev;
-    mutable TwoRefLinks* m_next;
-    const bool m_strong;
+  void* m_pointer;
+  mutable TwoRefLinks* m_prev;
+  mutable TwoRefLinks* m_next;
+  const bool m_strong;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1276,31 +1250,30 @@ class LOKI_EXPORT TwoRefLinks {
 ////////////////////////////////////////////////////////////////////////////////
 
 class LOKI_EXPORT SingleOwnerRefLinks : public TwoRefLinks {
-   protected:
-    explicit SingleOwnerRefLinks(bool strong);
+protected:
+  explicit SingleOwnerRefLinks(bool strong);
 
-    SingleOwnerRefLinks(const void* p, bool strong);
+  SingleOwnerRefLinks(const void* p, bool strong);
 
-    SingleOwnerRefLinks(const SingleOwnerRefLinks& rhs, bool strong);
+  SingleOwnerRefLinks(const SingleOwnerRefLinks& rhs, bool strong);
 
-    SingleOwnerRefLinks(const SingleOwnerRefLinks& rhs, bool isNull,
-                        bool strong);
+  SingleOwnerRefLinks(const SingleOwnerRefLinks& rhs, bool isNull, bool strong);
 
-    ~SingleOwnerRefLinks(void);
+  ~SingleOwnerRefLinks(void);
 
-    void Swap(SingleOwnerRefLinks& rhs);
+  void Swap(SingleOwnerRefLinks& rhs);
 
-    bool Merge(SingleOwnerRefLinks& rhs);
+  bool Merge(SingleOwnerRefLinks& rhs);
 
-    bool Release(bool strong);
+  bool Release(bool strong);
 
-   private:
-    /// Default constructor is not implemented.
-    SingleOwnerRefLinks(void);
-    /// Copy constructor is not implemented.
-    SingleOwnerRefLinks(const SingleOwnerRefLinks&);
-    /// Copy-assignment operator is not implemented.
-    SingleOwnerRefLinks& operator=(const SingleOwnerRefLinks&);
+private:
+  /// Default constructor is not implemented.
+  SingleOwnerRefLinks(void);
+  /// Copy constructor is not implemented.
+  SingleOwnerRefLinks(const SingleOwnerRefLinks&);
+  /// Copy-assignment operator is not implemented.
+  SingleOwnerRefLinks& operator=(const SingleOwnerRefLinks&);
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1329,443 +1302,439 @@ class StrongPtr : public OwnershipPolicy,
                   public CheckingPolicy<T*>,
                   public ResetPolicy<T>,
                   public DeletePolicy<T> {
-    typedef ConversionPolicy CP;
-    typedef CheckingPolicy<T*> KP;
-    typedef ResetPolicy<T> RP;
-    typedef DeletePolicy<T> DP;
+  typedef ConversionPolicy CP;
+  typedef CheckingPolicy<T*> KP;
+  typedef ResetPolicy<T> RP;
+  typedef DeletePolicy<T> DP;
 
-   public:
-    typedef OwnershipPolicy OP;
+public:
+  typedef OwnershipPolicy OP;
 
-    typedef T* StoredType;     // the type of the pointer
-    typedef T* PointerType;    // type returned by operator->
-    typedef T& ReferenceType;  // type returned by operator*
+  typedef T* StoredType;    // the type of the pointer
+  typedef T* PointerType;   // type returned by operator->
+  typedef T& ReferenceType; // type returned by operator*
 
-    typedef typename ConstnessPolicy<T>::Type* ConstPointerType;
-    typedef typename ConstnessPolicy<T>::Type& ConstReferenceType;
+  typedef typename ConstnessPolicy<T>::Type* ConstPointerType;
+  typedef typename ConstnessPolicy<T>::Type& ConstReferenceType;
 
-   private:
-    struct NeverMatched {};
+private:
+  struct NeverMatched {};
 
 #ifdef LOKI_SMARTPTR_CONVERSION_CONSTRUCTOR_POLICY
-    typedef typename Select<CP::allow, const StoredType&, NeverMatched>::Result
-        ImplicitArg;
-    typedef typename Select<!CP::allow, const StoredType&, NeverMatched>::Result
-        ExplicitArg;
+  typedef typename Select<CP::allow, const StoredType&, NeverMatched>::Result
+      ImplicitArg;
+  typedef typename Select<!CP::allow, const StoredType&, NeverMatched>::Result
+      ExplicitArg;
 #else
-    typedef const StoredType& ImplicitArg;
-    typedef typename Select<false, const StoredType&, NeverMatched>::Result
-        ExplicitArg;
+  typedef const StoredType& ImplicitArg;
+  typedef typename Select<false, const StoredType&, NeverMatched>::Result
+      ExplicitArg;
 #endif
 
-    /// StrongPtr uses this helper class to specify the dynamic-caster
-    /// constructor.
-    class DynamicCastHelper {};
+  /// StrongPtr uses this helper class to specify the dynamic-caster
+  /// constructor.
+  class DynamicCastHelper {};
 
-    /// Private constructor is only used for dynamic-casting.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    StrongPtr(const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs,
-              bool isNull, const DynamicCastHelper& helper)
-        // Dynamic casting from T1 to T and saving result in ownership policy.
-        : OP(rhs, isNull, Strong) {
-        (void)helper;  // do void cast to remove compiler warning.
+  /// Private constructor is only used for dynamic-casting.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  StrongPtr(const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs,
+            bool isNull, const DynamicCastHelper& helper)
+      // Dynamic casting from T1 to T and saving result in ownership policy.
+      : OP(rhs, isNull, Strong) {
+    (void)helper; // do void cast to remove compiler warning.
+  }
+
+  /// Private constructor is only used for dynamic-casting.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  StrongPtr(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs, bool isNull,
+            const DynamicCastHelper& helper)
+      // Dynamic casting from T1 to T and saving result in ownership policy.
+      : OP(rhs, isNull, Strong) {
+    (void)helper; // do void cast to remove compiler warning.
+  }
+
+public:
+  StrongPtr(void) : OP(Strong), DP() { KP::OnDefault(GetPointer()); }
+
+  explicit StrongPtr(ExplicitArg p) : OP(p, Strong), DP() {
+    KP::OnInit(GetPointer());
+  }
+
+  StrongPtr(ImplicitArg p) : OP(p, Strong), DP() { KP::OnInit(GetPointer()); }
+
+  /** This constructor was designed to only work with the DeleteArray policy.
+   Using it with any other Delete policies will cause compiler errors. Call it
+   with this syntax: "ThingyPtr sp2( new Thingy[ 4 ], 4 );" so the StrongPtr
+   knows how many elements are in the array for range checking.
+   */
+  StrongPtr(ImplicitArg p, size_t itemCount) : OP(p, Strong), DP(itemCount) {
+    KP::OnInit(GetPointer());
+    DP::OnInit(GetPointer());
+  }
+
+  StrongPtr(const StrongPtr& rhs)
+      : OP(rhs, Strong), CP(rhs), KP(rhs), DP(rhs) {}
+
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  StrongPtr(const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs)
+      : OP(rhs, Strong), CP(rhs), DP(rhs) {}
+
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  StrongPtr(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs)
+      : OP(rhs, Strong), CP(rhs), DP(rhs) {}
+
+  StrongPtr(RefToValue<StrongPtr> rhs)
+      : OP(rhs, Strong), KP(rhs), CP(rhs), DP(rhs) {}
+
+  operator RefToValue<StrongPtr>(void) { return RefToValue<StrongPtr>(*this); }
+
+  StrongPtr& operator=(const StrongPtr& rhs) {
+    if (GetPointer() != rhs.GetPointer()) {
+      StrongPtr temp(rhs);
+      temp.Swap(*this);
     }
+    return *this;
+  }
 
-    /// Private constructor is only used for dynamic-casting.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    StrongPtr(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs,
-              bool isNull, const DynamicCastHelper& helper)
-        // Dynamic casting from T1 to T and saving result in ownership policy.
-        : OP(rhs, isNull, Strong) {
-        (void)helper;  // do void cast to remove compiler warning.
+  StrongPtr& operator=(T* p) {
+    if (GetPointer() != p) {
+      StrongPtr temp(p);
+      Swap(temp);
     }
+    return *this;
+  }
 
-   public:
-    StrongPtr(void) : OP(Strong), DP() { KP::OnDefault(GetPointer()); }
-
-    explicit StrongPtr(ExplicitArg p) : OP(p, Strong), DP() {
-        KP::OnInit(GetPointer());
+  /** This function is equivalent to an assignment operator for StrongPtr's
+   that use the DeleteArray policy where the programmer needs to write the
+   equivalent of "sp = new P;". With DeleteArray, the programmer should write
+   "sp.Assign( new [5] Thingy, 5 );" so the StrongPtr knows how many elements
+   are in the array.
+   */
+  StrongPtr& Assign(T* p, size_t itemCount) {
+    if (GetPointer() != p) {
+      StrongPtr temp(p, itemCount);
+      Swap(temp);
     }
+    return *this;
+  }
 
-    StrongPtr(ImplicitArg p) : OP(p, Strong), DP() { KP::OnInit(GetPointer()); }
-
-    /** This constructor was designed to only work with the DeleteArray policy.
-     Using it with any other Delete policies will cause compiler errors. Call it
-     with this syntax: "ThingyPtr sp2( new Thingy[ 4 ], 4 );" so the StrongPtr
-     knows how many elements are in the array for range checking.
-     */
-    StrongPtr(ImplicitArg p, size_t itemCount) : OP(p, Strong), DP(itemCount) {
-        KP::OnInit(GetPointer());
-        DP::OnInit(GetPointer());
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  StrongPtr&
+  operator=(const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) {
+    if (!rhs.Equals(GetPointer())) {
+      StrongPtr temp(rhs);
+      temp.Swap(*this);
     }
+    return *this;
+  }
 
-    StrongPtr(const StrongPtr& rhs)
-        : OP(rhs, Strong), CP(rhs), KP(rhs), DP(rhs) {}
+  inline bool IsStrong(void) const { return Strong; }
 
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    StrongPtr(const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs)
-        : OP(rhs, Strong), CP(rhs), DP(rhs) {}
+  void Swap(StrongPtr& rhs) {
+    OP::Swap(rhs);
+    CP::Swap(rhs);
+    KP::Swap(rhs);
+    DP::Swap(rhs);
+  }
 
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    StrongPtr(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs)
-        : OP(rhs, Strong), CP(rhs), DP(rhs) {}
-
-    StrongPtr(RefToValue<StrongPtr> rhs)
-        : OP(rhs, Strong), KP(rhs), CP(rhs), DP(rhs) {}
-
-    operator RefToValue<StrongPtr>(void) {
-        return RefToValue<StrongPtr>(*this);
+  ~StrongPtr() {
+    if (OP::Release(Strong)) {
+      // Must zap the pointer before deleteing the object. Otherwise a
+      // cycle of weak pointers will lead to recursion, which leads to
+      // to deleting the shared object multiple times, which leads to
+      // undefined behavior.  Therefore, this must get pointer before
+      // zapping it, and then delete the temp pointer.
+      T* p = GetPointer();
+      OP::ZapPointer();
+      if (p != 0) {
+        DP::Delete(p);
+      }
     }
+  }
 
-    StrongPtr& operator=(const StrongPtr& rhs) {
-        if (GetPointer() != rhs.GetPointer()) {
-            StrongPtr temp(rhs);
-            temp.Swap(*this);
-        }
-        return *this;
-    }
+  /// Dynamically-casts parameter pointer to the type specified by this
+  /// SmartPtr type.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  StrongPtr&
+  DynamicCastFrom(const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) {
+    typedef
+        typename StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>::PointerType
+            RightPointerType;
+    const StrongPtr& sp = reinterpret_cast<const StrongPtr&>(rhs);
+    PointerType p = sp.GetPointer();
+    const RightPointerType rp = reinterpret_cast<const RightPointerType>(p);
+    p = dynamic_cast<const PointerType>(rp);
+    const bool isNull = (NULL == p);
+    StrongPtr temp(rhs, isNull, DynamicCastHelper());
+    Swap(temp);
+    return *this;
+  }
 
-    StrongPtr& operator=(T* p) {
-        if (GetPointer() != p) {
-            StrongPtr temp(p);
-            Swap(temp);
-        }
-        return *this;
-    }
-
-    /** This function is equivalent to an assignment operator for StrongPtr's
-     that use the DeleteArray policy where the programmer needs to write the
-     equivalent of "sp = new P;". With DeleteArray, the programmer should write
-     "sp.Assign( new [5] Thingy, 5 );" so the StrongPtr knows how many elements
-     are in the array.
-     */
-    StrongPtr& Assign(T* p, size_t itemCount) {
-        if (GetPointer() != p) {
-            StrongPtr temp(p, itemCount);
-            Swap(temp);
-        }
-        return *this;
-    }
-
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    StrongPtr& operator=(
-        const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) {
-        if (!rhs.Equals(GetPointer())) {
-            StrongPtr temp(rhs);
-            temp.Swap(*this);
-        }
-        return *this;
-    }
-
-    inline bool IsStrong(void) const { return Strong; }
-
-    void Swap(StrongPtr& rhs) {
-        OP::Swap(rhs);
-        CP::Swap(rhs);
-        KP::Swap(rhs);
-        DP::Swap(rhs);
-    }
-
-    ~StrongPtr() {
-        if (OP::Release(Strong)) {
-            // Must zap the pointer before deleteing the object. Otherwise a
-            // cycle of weak pointers will lead to recursion, which leads to
-            // to deleting the shared object multiple times, which leads to
-            // undefined behavior.  Therefore, this must get pointer before
-            // zapping it, and then delete the temp pointer.
-            T* p = GetPointer();
-            OP::ZapPointer();
-            if (p != 0) {
-                DP::Delete(p);
-            }
-        }
-    }
-
-    /// Dynamically-casts parameter pointer to the type specified by this
-    /// SmartPtr type.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    StrongPtr& DynamicCastFrom(
-        const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) {
-        typedef typename StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1,
-                                   CNP1>::PointerType RightPointerType;
-        const StrongPtr& sp = reinterpret_cast<const StrongPtr&>(rhs);
-        PointerType p = sp.GetPointer();
-        const RightPointerType rp = reinterpret_cast<const RightPointerType>(p);
-        p = dynamic_cast<const PointerType>(rp);
-        const bool isNull = (NULL == p);
-        StrongPtr temp(rhs, isNull, DynamicCastHelper());
-        Swap(temp);
-        return *this;
-    }
-
-    /// Dynamically-casts parameter pointer to the type specified by this
-    /// SmartPtr type.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    StrongPtr& DynamicCastFrom(
-        StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) {
-        typedef typename StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1,
-                                   CNP1>::PointerType RightPointerType;
-        StrongPtr& sp = reinterpret_cast<StrongPtr&>(rhs);
-        PointerType p = sp.GetPointer();
-        RightPointerType rp = reinterpret_cast<RightPointerType>(p);
-        p = dynamic_cast<PointerType>(rp);
-        const bool isNull = (NULL == p);
-        StrongPtr temp(rhs, isNull, DynamicCastHelper());
-        Swap(temp);
-        return *this;
-    }
+  /// Dynamically-casts parameter pointer to the type specified by this
+  /// SmartPtr type.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  StrongPtr&
+  DynamicCastFrom(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) {
+    typedef
+        typename StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>::PointerType
+            RightPointerType;
+    StrongPtr& sp = reinterpret_cast<StrongPtr&>(rhs);
+    PointerType p = sp.GetPointer();
+    RightPointerType rp = reinterpret_cast<RightPointerType>(p);
+    p = dynamic_cast<PointerType>(rp);
+    const bool isNull = (NULL == p);
+    StrongPtr temp(rhs, isNull, DynamicCastHelper());
+    Swap(temp);
+    return *this;
+  }
 
 #ifdef LOKI_ENABLE_FRIEND_TEMPLATE_TEMPLATE_PARAMETER_WORKAROUND
 
-    // old non standard in class definition of friends
-    friend bool ReleaseAll(StrongPtr& sp, typename StrongPtr::StoredType& p) {
-        if (!sp.RP::OnReleaseAll(sp.IsStrong(), sp.OP::HasStrongPointer())) {
-            return false;
-        }
-        p = sp.GetPointer();
-        sp.OP::SetPointer(sp.DP::Default());
-        return true;
+  // old non standard in class definition of friends
+  friend bool ReleaseAll(StrongPtr& sp, typename StrongPtr::StoredType& p) {
+    if (!sp.RP::OnReleaseAll(sp.IsStrong(), sp.OP::HasStrongPointer())) {
+      return false;
     }
+    p = sp.GetPointer();
+    sp.OP::SetPointer(sp.DP::Default());
+    return true;
+  }
 
-    friend bool ResetAll(StrongPtr& sp, typename StrongPtr::StoredType p) {
-        if (sp.OP::GetPointer() == p) {
-            return true;
-        }
-        if (!sp.RP::OnResetAll(sp.IsStrong(), sp.OP::HasStrongPointer())) {
-            return false;
-        }
-        sp.DP::Delete(sp.GetPointer());
-        sp.OP::SetPointer(p);
-        return true;
+  friend bool ResetAll(StrongPtr& sp, typename StrongPtr::StoredType p) {
+    if (sp.OP::GetPointer() == p) {
+      return true;
     }
+    if (!sp.RP::OnResetAll(sp.IsStrong(), sp.OP::HasStrongPointer())) {
+      return false;
+    }
+    sp.DP::Delete(sp.GetPointer());
+    sp.OP::SetPointer(p);
+    return true;
+  }
 
 #else
 
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    friend bool ReleaseAll(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& sp,
-                           typename StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1,
-                                              CNP1>::StoredType& p);
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  friend bool ReleaseAll(
+      StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& sp,
+      typename StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>::StoredType& p);
 
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    friend bool ResetAll(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& sp,
-                         typename StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1,
-                                            CNP1>::StoredType p);
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  friend bool ResetAll(
+      StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& sp,
+      typename StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>::StoredType p);
 
 #endif
 
-    /** Merges ownership of two StrongPtr's that point to same shared object
-      but are not copointers.  Requires Merge function in OwnershipPolicy.
-      \return True for success, false if not pointer to same object.
-     */
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    bool Merge(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) {
-        if (OP::GetPointer() != rhs.OP::GetPointer()) {
-            return false;
-        }
-        return OP::Merge(rhs);
+  /** Merges ownership of two StrongPtr's that point to same shared object
+    but are not copointers.  Requires Merge function in OwnershipPolicy.
+    \return True for success, false if not pointer to same object.
+   */
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  bool Merge(StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) {
+    if (OP::GetPointer() != rhs.OP::GetPointer()) {
+      return false;
     }
+    return OP::Merge(rhs);
+  }
 
-    /** Locks StrongPtr so other threads can't affect pointer.  Requires the
-     OwnershipPolicy to have Lock function.
-     */
-    void Lock(void) { OP::Lock(); }
+  /** Locks StrongPtr so other threads can't affect pointer.  Requires the
+   OwnershipPolicy to have Lock function.
+   */
+  void Lock(void) { OP::Lock(); }
 
-    /** Unlocks StrongPtr so other threads can affect pointer.  Requires the
-     OwnershipPolicy to have Unlock function.
-     */
-    void Unlock(void) { OP::Unlock(); }
+  /** Unlocks StrongPtr so other threads can affect pointer.  Requires the
+   OwnershipPolicy to have Unlock function.
+   */
+  void Unlock(void) { OP::Unlock(); }
 
-    PointerType operator->() {
-        KP::OnDereference(GetPointer());
-        return GetPointer();
-    }
+  PointerType operator->() {
+    KP::OnDereference(GetPointer());
+    return GetPointer();
+  }
 
-    ConstPointerType operator->() const {
-        KP::OnDereference(GetPointer());
-        return GetPointer();
-    }
+  ConstPointerType operator->() const {
+    KP::OnDereference(GetPointer());
+    return GetPointer();
+  }
 
-    ReferenceType operator*() {
-        KP::OnDereference(GetPointer());
-        return *GetPointer();
-    }
+  ReferenceType operator*() {
+    KP::OnDereference(GetPointer());
+    return *GetPointer();
+  }
 
-    ConstReferenceType operator*() const {
-        KP::OnDereference(GetPointer());
-        return *GetPointer();
-    }
+  ConstReferenceType operator*() const {
+    KP::OnDereference(GetPointer());
+    return *GetPointer();
+  }
 
-    /** operator[] returns a reference to an modifiable object. If the index is
-     greater than or equal to the number of elements, the function will throw a
-     std::out_of_range exception. This only works with DeleteArray policy. Any
-     other policy will cause a compiler error.
-     */
-    ReferenceType operator[](size_t index) {
-        PointerType p = GetPointer();
-        KP::OnDereference(p);
-        DP::OnCheckRange(index);
-        return p[index];
-    }
+  /** operator[] returns a reference to an modifiable object. If the index is
+   greater than or equal to the number of elements, the function will throw a
+   std::out_of_range exception. This only works with DeleteArray policy. Any
+   other policy will cause a compiler error.
+   */
+  ReferenceType operator[](size_t index) {
+    PointerType p = GetPointer();
+    KP::OnDereference(p);
+    DP::OnCheckRange(index);
+    return p[index];
+  }
 
-    /** operator[] returns a reference to a const object. If the index is
-     greater than or equal to the number of elements, the function will throw a
-     std::out_of_range exception. This only works with DeleteArray policy. Any
-     other policy will cause a compiler error.
-     */
-    ConstReferenceType operator[](size_t index) const {
-        ConstPointerType p = GetPointer();
-        KP::OnDereference(p);
-        DP::OnCheckRange(index);
-        return p[index];
-    }
+  /** operator[] returns a reference to a const object. If the index is
+   greater than or equal to the number of elements, the function will throw a
+   std::out_of_range exception. This only works with DeleteArray policy. Any
+   other policy will cause a compiler error.
+   */
+  ConstReferenceType operator[](size_t index) const {
+    ConstPointerType p = GetPointer();
+    KP::OnDereference(p);
+    DP::OnCheckRange(index);
+    return p[index];
+  }
 
-    /// Helper function which can be called to avoid exposing GetPointer
-    /// function.
-    template <class T1>
-    bool Equals(const T1* p) const {
-        return (GetPointer() == p);
-    }
+  /// Helper function which can be called to avoid exposing GetPointer
+  /// function.
+  template <class T1> bool Equals(const T1* p) const {
+    return (GetPointer() == p);
+  }
 
-    /// Helper function which can be called to avoid exposing GetPointer
-    /// function.
-    template <class T1>
-    bool LessThan(const T1* p) const {
-        return (GetPointer() < p);
-    }
+  /// Helper function which can be called to avoid exposing GetPointer
+  /// function.
+  template <class T1> bool LessThan(const T1* p) const {
+    return (GetPointer() < p);
+  }
 
-    /// Helper function which can be called to avoid exposing GetPointer
-    /// function.
-    template <class T1>
-    bool GreaterThan(const T1* p) const {
-        return (GetPointer() > p);
-    }
+  /// Helper function which can be called to avoid exposing GetPointer
+  /// function.
+  template <class T1> bool GreaterThan(const T1* p) const {
+    return (GetPointer() > p);
+  }
 
-    /// Equality comparison operator is templated to handle ambiguity.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    bool operator==(
-        const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
-        return (rhs.Equals(GetPointer()));
-    }
+  /// Equality comparison operator is templated to handle ambiguity.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  bool operator==(
+      const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
+    return (rhs.Equals(GetPointer()));
+  }
 
-    /// Inequality comparison operator is templated to handle ambiguity.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    bool operator!=(
-        const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
-        return !(rhs.Equals(GetPointer()));
-    }
+  /// Inequality comparison operator is templated to handle ambiguity.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  bool operator!=(
+      const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
+    return !(rhs.Equals(GetPointer()));
+  }
 
-    /// Less-than comparison operator is templated to handle ambiguity.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    bool operator<(
-        const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
-        return (rhs.GreaterThan(GetPointer()));
-    }
+  /// Less-than comparison operator is templated to handle ambiguity.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  bool
+  operator<(const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
+    return (rhs.GreaterThan(GetPointer()));
+  }
 
-    /// Greater-than comparison operator is templated to handle ambiguity.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    inline bool operator>(
-        const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
-        return (rhs.LessThan(GetPointer()));
-    }
+  /// Greater-than comparison operator is templated to handle ambiguity.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  inline bool
+  operator>(const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
+    return (rhs.LessThan(GetPointer()));
+  }
 
-    /// Less-than-or-equal-to operator is templated to handle ambiguity.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    inline bool operator<=(
-        const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
-        return !(rhs.LessThan(GetPointer()));
-    }
+  /// Less-than-or-equal-to operator is templated to handle ambiguity.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  inline bool operator<=(
+      const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
+    return !(rhs.LessThan(GetPointer()));
+  }
 
-    /// Greater-than-or-equal-to operator is templated to handle ambiguity.
-    template <typename T1, bool S1, class OP1, class CP1,
-              template <class> class KP1, template <class> class RP1,
-              template <class> class DP1, template <class> class CNP1>
-    inline bool operator>=(
-        const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
-        return !(rhs.GreaterThan(GetPointer()));
-    }
+  /// Greater-than-or-equal-to operator is templated to handle ambiguity.
+  template <typename T1, bool S1, class OP1, class CP1,
+            template <class> class KP1, template <class> class RP1,
+            template <class> class DP1, template <class> class CNP1>
+  inline bool operator>=(
+      const StrongPtr<T1, S1, OP1, CP1, KP1, RP1, DP1, CNP1>& rhs) const {
+    return !(rhs.GreaterThan(GetPointer()));
+  }
 
-    inline bool operator!() const  // Enables "if ( !sp ) ..."
-    {
-        return (0 == OP::GetPointer());
-    }
+  inline bool operator!() const // Enables "if ( !sp ) ..."
+  {
+    return (0 == OP::GetPointer());
+  }
 
-   protected:
-    inline PointerType GetPointer(void) {
-        return reinterpret_cast<PointerType>(OP::GetPointer());
-    }
+protected:
+  inline PointerType GetPointer(void) {
+    return reinterpret_cast<PointerType>(OP::GetPointer());
+  }
 
-    inline ConstPointerType GetPointer(void) const {
-        return reinterpret_cast<ConstPointerType>(OP::GetPointer());
-    }
+  inline ConstPointerType GetPointer(void) const {
+    return reinterpret_cast<ConstPointerType>(OP::GetPointer());
+  }
 
-   private:
-    inline ReferenceType GetPointerRef(void) {
-        return reinterpret_cast<ReferenceType>(OP::GetPointerRef());
-    }
+private:
+  inline ReferenceType GetPointerRef(void) {
+    return reinterpret_cast<ReferenceType>(OP::GetPointerRef());
+  }
 
-    inline ConstReferenceType GetPointerRef(void) const {
-        return reinterpret_cast<ConstReferenceType>(OP::GetPointerRef());
-    }
+  inline ConstReferenceType GetPointerRef(void) const {
+    return reinterpret_cast<ConstReferenceType>(OP::GetPointerRef());
+  }
 
-    // Helper for enabling 'if (sp)'
-    struct Tester {
-        Tester(int) {}
-        void dummy() {}
-    };
+  // Helper for enabling 'if (sp)'
+  struct Tester {
+    Tester(int) {}
+    void dummy() {}
+  };
 
-    typedef void (Tester::*unspecified_boolean_type_)();
+  typedef void (Tester::*unspecified_boolean_type_)();
 
-    typedef
-        typename Select<CP::allow, Tester, unspecified_boolean_type_>::Result
-            unspecified_boolean_type;
+  typedef typename Select<CP::allow, Tester, unspecified_boolean_type_>::Result
+      unspecified_boolean_type;
 
-   public:
-    // enable 'if (sp)'
-    operator unspecified_boolean_type() const {
-        return !*this ? 0 : &Tester::dummy;
-    }
+public:
+  // enable 'if (sp)'
+  operator unspecified_boolean_type() const {
+    return !*this ? 0 : &Tester::dummy;
+  }
 
-   private:
-    // Helper for disallowing automatic conversion
-    struct Insipid {
-        Insipid(PointerType) {}
-    };
+private:
+  // Helper for disallowing automatic conversion
+  struct Insipid {
+    Insipid(PointerType) {}
+  };
 
-    typedef typename Select<CP::allow, PointerType, Insipid>::Result
-        AutomaticConversionResult;
+  typedef typename Select<CP::allow, PointerType, Insipid>::Result
+      AutomaticConversionResult;
 
-   public:
-    operator AutomaticConversionResult() const { return GetPointer(); }
+public:
+  operator AutomaticConversionResult() const { return GetPointer(); }
 };
 
 // ----------------------------------------------------------------------------
@@ -1780,12 +1749,12 @@ template <typename U, typename T, bool S, class OP, class CP,
 bool ReleaseAll(
     StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& sp,
     typename StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>::StoredType& p) {
-    if (!sp.RP<T>::OnReleaseAll(sp.IsStrong(), sp.OP::HasStrongPointer())) {
-        return false;
-    }
-    p = sp.GetPointer();
-    sp.OP::SetPointer(sp.DP<T>::Default());
-    return true;
+  if (!sp.RP<T>::OnReleaseAll(sp.IsStrong(), sp.OP::HasStrongPointer())) {
+    return false;
+  }
+  p = sp.GetPointer();
+  sp.OP::SetPointer(sp.DP<T>::Default());
+  return true;
 }
 
 template <typename U, typename T, bool S, class OP, class CP,
@@ -1793,15 +1762,15 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 bool ResetAll(StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& sp,
               typename StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>::StoredType p) {
-    if (sp.OP::GetPointer() == p) {
-        return true;
-    }
-    if (!sp.RP<T>::OnResetAll(sp.IsStrong(), sp.OP::HasStrongPointer())) {
-        return false;
-    }
-    sp.DP<T>::Delete(sp.GetPointer());
-    sp.OP::SetPointer(p);
+  if (sp.OP::GetPointer() == p) {
     return true;
+  }
+  if (!sp.RP<T>::OnResetAll(sp.IsStrong(), sp.OP::HasStrongPointer())) {
+    return false;
+  }
+  sp.DP<T>::Delete(sp.GetPointer());
+  sp.OP::SetPointer(p);
+  return true;
 }
 #endif
 
@@ -1814,7 +1783,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator==(const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
                        U* rhs) {
-    return (lhs.Equals(rhs));
+  return (lhs.Equals(rhs));
 }
 
 ///  operator== for lhs = raw pointer, rhs = StrongPtr
@@ -1824,7 +1793,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator==(U* lhs,
                        const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) {
-    return (rhs.Equals(lhs));
+  return (rhs.Equals(lhs));
 }
 
 ///  operator!= for lhs = StrongPtr, rhs = raw pointer
@@ -1834,7 +1803,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator!=(const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
                        U* rhs) {
-    return !(lhs.Equals(rhs));
+  return !(lhs.Equals(rhs));
 }
 
 ///  operator!= for lhs = raw pointer, rhs = StrongPtr
@@ -1844,7 +1813,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator!=(U* lhs,
                        const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) {
-    return !(rhs.Equals(lhs));
+  return !(rhs.Equals(lhs));
 }
 
 ///  operator< for lhs = StrongPtr, rhs = raw pointer
@@ -1854,7 +1823,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator<(const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
                       U* rhs) {
-    return (lhs.LessThan(rhs));
+  return (lhs.LessThan(rhs));
 }
 
 ///  operator< for lhs = raw pointer, rhs = StrongPtr
@@ -1864,7 +1833,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator<(U* lhs,
                       const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) {
-    return (rhs.GreaterThan(lhs));
+  return (rhs.GreaterThan(lhs));
 }
 
 //  operator> for lhs = StrongPtr, rhs = raw pointer
@@ -1874,7 +1843,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator>(const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
                       U* rhs) {
-    return (lhs.GreaterThan(rhs));
+  return (lhs.GreaterThan(rhs));
 }
 
 ///  operator> for lhs = raw pointer, rhs = StrongPtr
@@ -1884,7 +1853,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator>(U* lhs,
                       const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) {
-    return (rhs.LessThan(lhs));
+  return (rhs.LessThan(lhs));
 }
 
 ///  operator<= for lhs = StrongPtr, rhs = raw pointer
@@ -1894,7 +1863,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator<=(const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
                        U* rhs) {
-    return !(lhs.GreaterThan(rhs));
+  return !(lhs.GreaterThan(rhs));
 }
 
 ///  operator<= for lhs = raw pointer, rhs = StrongPtr
@@ -1904,7 +1873,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator<=(U* lhs,
                        const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) {
-    return !(rhs.LessThan(lhs));
+  return !(rhs.LessThan(lhs));
 }
 
 ///  operator>= for lhs = StrongPtr, rhs = raw pointer
@@ -1914,7 +1883,7 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator>=(const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
                        U* rhs) {
-    return !(lhs.LessThan(rhs));
+  return !(lhs.LessThan(rhs));
 }
 
 ///  operator>= for lhs = raw pointer, rhs = StrongPtr
@@ -1924,10 +1893,10 @@ template <typename U, typename T, bool S, class OP, class CP,
           template <class> class DP, template <class> class CNP>
 inline bool operator>=(U* lhs,
                        const StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) {
-    return !(rhs.GreaterThan(lhs));
+  return !(rhs.GreaterThan(lhs));
 }
 
-}  // namespace Loki
+} // namespace Loki
 
 namespace std {
 ////////////////////////////////////////////////////////////////////////////////
@@ -1937,19 +1906,19 @@ namespace std {
 template <typename T, bool S, class OP, class CP, template <class> class KP,
           template <class> class RP, template <class> class DP,
           template <class> class CNP>
-struct less<Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> > {
-    typedef Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> first_argument_type;
-    typedef Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> second_argument_type;
-    typedef bool result_type;
+struct less<Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>> {
+  typedef Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> first_argument_type;
+  typedef Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP> second_argument_type;
+  typedef bool result_type;
 
-    bool operator()(
-        const Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
-        const Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) const {
-        return (lhs < rhs);
-    }
+  bool
+  operator()(const Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& lhs,
+             const Loki::StrongPtr<T, S, OP, CP, KP, RP, DP, CNP>& rhs) const {
+    return (lhs < rhs);
+  }
 };
-}  // namespace std
+} // namespace std
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif  // end file guardian
+#endif // end file guardian

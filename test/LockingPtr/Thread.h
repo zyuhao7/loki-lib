@@ -1,12 +1,12 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The Loki Library
 // Copyright (c) 2006 Peter K�mmel
-// Permission to use, copy, modify, distribute and sell this software for any 
-//     purpose is hereby granted without fee, provided that the above copyright 
-//     notice appear in all copies and that both that copyright notice and this 
+// Permission to use, copy, modify, distribute and sell this software for any
+//     purpose is hereby granted without fee, provided that the above copyright
+//     notice appear in all copies and that both that copyright notice and this
 //     permission notice appear in supporting documentation.
-// The author makes no representations about the 
-//     suitability of this software for any purpose. It is provided "as is" 
+// The author makes no representations about the
+//     suitability of this software for any purpose. It is provided "as is"
 //     without express or implied warranty.
 ////////////////////////////////////////////////////////////////////////////////
 #ifndef LOKI_THREAD_H_
@@ -19,70 +19,52 @@
 
 #include <pthread.h>
 
-#define LOKI_pthread_t \
-             pthread_t
-#define LOKI_pthread_create(handle,attr,func,arg) \
-             pthread_create(handle,attr,func,arg)
-#define LOKI_pthread_join(thread) \
-             pthread_join(thread, NULL)
-  
-namespace Loki
-{
+#define LOKI_pthread_t pthread_t
+#define LOKI_pthread_create(handle, attr, func, arg)                           \
+  pthread_create(handle, attr, func, arg)
+#define LOKI_pthread_join(thread) pthread_join(thread, NULL)
 
+namespace Loki {
 
-    ////////////////////////////////////////////////////////////////////////////////
-    //  \class Thread
-    //
-    //  \ingroup ThreadingGroup
-    //  Very simple Thread class
-    ////////////////////////////////////////////////////////////////////////////////
-    class Thread
-    {
-    public:
+////////////////////////////////////////////////////////////////////////////////
+//  \class Thread
+//
+//  \ingroup ThreadingGroup
+//  Very simple Thread class
+////////////////////////////////////////////////////////////////////////////////
+class Thread {
+public:
+  typedef void* (*ThreadFunction)(void*);
 
-        typedef void* (*ThreadFunction)(void *);
+  Thread(ThreadFunction func, void* parm) {
+    func_ = func;
+    parm_ = parm;
+  }
 
-        Thread(ThreadFunction func, void* parm)
-        {
-            func_ = func;
-            parm_ = parm;
-        }
+  int start() { return LOKI_pthread_create(&pthread_, NULL, func_, parm_); }
 
-        int start()
-        {
-            return LOKI_pthread_create(&pthread_, NULL, func_, parm_);
-        }
+  static int WaitForThread(const Thread& thread) {
+    return LOKI_pthread_join(thread.pthread_);
+  }
 
-        static int WaitForThread(const Thread& thread)
-        {
-            return LOKI_pthread_join(thread.pthread_);
-        }
+  static void JoinThreads(const std::vector<Thread*>& threads) {
+    for (size_t i = 0; i < threads.size(); i++)
+      WaitForThread(*threads.at(i));
+  }
 
-        static void JoinThreads(const std::vector<Thread*>& threads)
-        {
-            for(size_t i=0; i<threads.size(); i++)
-                WaitForThread(*threads.at(i));
-        }
+  static void DeleteThreads(std::vector<Thread*>& threads) {
+    for (size_t i = 0; i < threads.size(); i++) {
+      delete threads.at(i);
+    }
+    threads.clear();
+  }
 
-        static void DeleteThreads(std::vector<Thread*>& threads)
-        {
-            for(size_t i=0; i<threads.size(); i++)
-            {
-                delete threads.at(i);
-            }
-            threads.clear();
-        }
-
-    private:
-        LOKI_pthread_t pthread_;
-        ThreadFunction func_;
-        void* parm_;
-    };
-
-
-
+private:
+  LOKI_pthread_t pthread_;
+  ThreadFunction func_;
+  void* parm_;
+};
 
 } // namespace Loki
 
 #endif
-

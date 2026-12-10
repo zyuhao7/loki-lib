@@ -50,16 +50,16 @@ namespace Loki {
 namespace Private {
 template <class SomeLhs, class SomeRhs, class Executor, typename ResultType>
 struct InvocationTraits {
-    static ResultType DoDispatch(SomeLhs& lhs, SomeRhs& rhs, Executor& exec,
-                                 Int2Type<false>) {
-        return exec.Fire(lhs, rhs);
-    }
-    static ResultType DoDispatch(SomeLhs& lhs, SomeRhs& rhs, Executor& exec,
-                                 Int2Type<true>) {
-        return exec.Fire(rhs, lhs);
-    }
+  static ResultType DoDispatch(SomeLhs& lhs, SomeRhs& rhs, Executor& exec,
+                               Int2Type<false>) {
+    return exec.Fire(lhs, rhs);
+  }
+  static ResultType DoDispatch(SomeLhs& lhs, SomeRhs& rhs, Executor& exec,
+                               Int2Type<true>) {
+    return exec.Fire(rhs, lhs);
+  }
 };
-}  // namespace Private
+} // namespace Private
 
 ////////////////////////////////////////////////////////////////////////////////
 // class template StaticDispatcher
@@ -70,48 +70,46 @@ template <class Executor, class BaseLhs, class TypesLhs, bool symmetric = true,
           class BaseRhs = BaseLhs, class TypesRhs = TypesLhs,
           typename ResultType = void>
 class StaticDispatcher {
-    template <class SomeLhs>
-    static ResultType DispatchRhs(SomeLhs& lhs, BaseRhs& rhs, Executor& exec,
-                                  NullType) {
-        return exec.OnError(lhs, rhs);
+  template <class SomeLhs>
+  static ResultType DispatchRhs(SomeLhs& lhs, BaseRhs& rhs, Executor& exec,
+                                NullType) {
+    return exec.OnError(lhs, rhs);
+  }
+
+  template <class Head, class Tail, class SomeLhs>
+  static ResultType DispatchRhs(SomeLhs& lhs, BaseRhs& rhs, Executor& exec,
+                                Typelist<Head, Tail>) {
+    if (Head* p2 = dynamic_cast<Head*>(&rhs)) {
+      Int2Type<(symmetric && int(TL::IndexOf<TypesRhs, Head>::value) <
+                                 int(TL::IndexOf<TypesLhs, SomeLhs>::value))>
+          i2t;
+
+      typedef Private::InvocationTraits<SomeLhs, Head, Executor, ResultType>
+          CallTraits;
+
+      return CallTraits::DoDispatch(lhs, *p2, exec, i2t);
     }
+    return DispatchRhs(lhs, rhs, exec, Tail());
+  }
 
-    template <class Head, class Tail, class SomeLhs>
-    static ResultType DispatchRhs(SomeLhs& lhs, BaseRhs& rhs, Executor& exec,
-                                  Typelist<Head, Tail>) {
-        if (Head* p2 = dynamic_cast<Head*>(&rhs)) {
-            Int2Type<(symmetric &&
-                      int(TL::IndexOf<TypesRhs, Head>::value) <
-                          int(TL::IndexOf<TypesLhs, SomeLhs>::value))>
-                i2t;
+  static ResultType DispatchLhs(BaseLhs& lhs, BaseRhs& rhs, Executor& exec,
+                                NullType) {
+    return exec.OnError(lhs, rhs);
+  }
 
-            typedef Private::InvocationTraits<SomeLhs, Head, Executor,
-                                              ResultType>
-                CallTraits;
-
-            return CallTraits::DoDispatch(lhs, *p2, exec, i2t);
-        }
-        return DispatchRhs(lhs, rhs, exec, Tail());
+  template <class Head, class Tail>
+  static ResultType DispatchLhs(BaseLhs& lhs, BaseRhs& rhs, Executor& exec,
+                                Typelist<Head, Tail>) {
+    if (Head* p1 = dynamic_cast<Head*>(&lhs)) {
+      return DispatchRhs(*p1, rhs, exec, TypesRhs());
     }
+    return DispatchLhs(lhs, rhs, exec, Tail());
+  }
 
-    static ResultType DispatchLhs(BaseLhs& lhs, BaseRhs& rhs, Executor& exec,
-                                  NullType) {
-        return exec.OnError(lhs, rhs);
-    }
-
-    template <class Head, class Tail>
-    static ResultType DispatchLhs(BaseLhs& lhs, BaseRhs& rhs, Executor& exec,
-                                  Typelist<Head, Tail>) {
-        if (Head* p1 = dynamic_cast<Head*>(&lhs)) {
-            return DispatchRhs(*p1, rhs, exec, TypesRhs());
-        }
-        return DispatchLhs(lhs, rhs, exec, Tail());
-    }
-
-   public:
-    static ResultType Go(BaseLhs& lhs, BaseRhs& rhs, Executor& exec) {
-        return DispatchLhs(lhs, rhs, exec, TypesLhs());
-    }
+public:
+  static ResultType Go(BaseLhs& lhs, BaseRhs& rhs, Executor& exec) {
+    return DispatchLhs(lhs, rhs, exec, TypesLhs());
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -123,26 +121,24 @@ class StaticDispatcher {
 template <class BaseLhs, class BaseRhs = BaseLhs, typename ResultType = void,
           typename CallbackType = ResultType (*)(BaseLhs&, BaseRhs&)>
 class BasicDispatcher {
-    typedef std::pair<TypeInfo, TypeInfo> KeyType;
-    typedef CallbackType MappedType;
-    typedef AssocVector<KeyType, MappedType> MapType;
-    MapType callbackMap_;
+  typedef std::pair<TypeInfo, TypeInfo> KeyType;
+  typedef CallbackType MappedType;
+  typedef AssocVector<KeyType, MappedType> MapType;
+  MapType callbackMap_;
 
-    void DoAdd(TypeInfo lhs, TypeInfo rhs, CallbackType fun);
-    bool DoRemove(TypeInfo lhs, TypeInfo rhs);
+  void DoAdd(TypeInfo lhs, TypeInfo rhs, CallbackType fun);
+  bool DoRemove(TypeInfo lhs, TypeInfo rhs);
 
-   public:
-    template <class SomeLhs, class SomeRhs>
-    void Add(CallbackType fun) {
-        DoAdd(typeid(SomeLhs), typeid(SomeRhs), fun);
-    }
+public:
+  template <class SomeLhs, class SomeRhs> void Add(CallbackType fun) {
+    DoAdd(typeid(SomeLhs), typeid(SomeRhs), fun);
+  }
 
-    template <class SomeLhs, class SomeRhs>
-    bool Remove() {
-        return DoRemove(typeid(SomeLhs), typeid(SomeRhs));
-    }
+  template <class SomeLhs, class SomeRhs> bool Remove() {
+    return DoRemove(typeid(SomeLhs), typeid(SomeRhs));
+  }
 
-    ResultType Go(BaseLhs& lhs, BaseRhs& rhs);
+  ResultType Go(BaseLhs& lhs, BaseRhs& rhs);
 };
 
 // Non-inline to reduce compile time overhead...
@@ -150,26 +146,27 @@ template <class BaseLhs, class BaseRhs, typename ResultType,
           typename CallbackType>
 void BasicDispatcher<BaseLhs, BaseRhs, ResultType, CallbackType>::DoAdd(
     TypeInfo lhs, TypeInfo rhs, CallbackType fun) {
-    callbackMap_[KeyType(lhs, rhs)] = fun;
+  callbackMap_[KeyType(lhs, rhs)] = fun;
 }
 
 template <class BaseLhs, class BaseRhs, typename ResultType,
           typename CallbackType>
 bool BasicDispatcher<BaseLhs, BaseRhs, ResultType, CallbackType>::DoRemove(
     TypeInfo lhs, TypeInfo rhs) {
-    return callbackMap_.erase(KeyType(lhs, rhs)) == 1;
+  return callbackMap_.erase(KeyType(lhs, rhs)) == 1;
 }
 
 template <class BaseLhs, class BaseRhs, typename ResultType,
           typename CallbackType>
-ResultType BasicDispatcher<BaseLhs, BaseRhs, ResultType, CallbackType>::Go(
-    BaseLhs& lhs, BaseRhs& rhs) {
-    typename MapType::key_type k(typeid(lhs), typeid(rhs));
-    typename MapType::iterator i = callbackMap_.find(k);
-    if (i == callbackMap_.end()) {
-        throw std::runtime_error("Function not found");
-    }
-    return (i->second)(lhs, rhs);
+ResultType
+BasicDispatcher<BaseLhs, BaseRhs, ResultType, CallbackType>::Go(BaseLhs& lhs,
+                                                                BaseRhs& rhs) {
+  typename MapType::key_type k(typeid(lhs), typeid(rhs));
+  typename MapType::iterator i = callbackMap_.find(k);
+  if (i == callbackMap_.end()) {
+    throw std::runtime_error("Function not found");
+  }
+  return (i->second)(lhs, rhs);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -177,9 +174,8 @@ ResultType BasicDispatcher<BaseLhs, BaseRhs, ResultType, CallbackType>::Go(
 // Implementation of the CastingPolicy used by FunctorDispatcher
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class To, class From>
-struct StaticCaster {
-    static To& Cast(From& obj) { return static_cast<To&>(obj); }
+template <class To, class From> struct StaticCaster {
+  static To& Cast(From& obj) { return static_cast<To&>(obj); }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -187,9 +183,8 @@ struct StaticCaster {
 // Implementation of the CastingPolicy used by FunctorDispatcher
 ////////////////////////////////////////////////////////////////////////////////
 
-template <class To, class From>
-struct DynamicCaster {
-    static To& Cast(From& obj) { return dynamic_cast<To&>(obj); }
+template <class To, class From> struct DynamicCaster {
+  static To& Cast(From& obj) { return dynamic_cast<To&>(obj); }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -202,14 +197,14 @@ template <class BaseLhs, class BaseRhs, class SomeLhs, class SomeRhs,
           typename ResultType, class CastLhs, class CastRhs,
           ResultType (*Callback)(SomeLhs&, SomeRhs&)>
 struct FnDispatcherHelper {
-    static ResultType Trampoline(BaseLhs& lhs, BaseRhs& rhs) {
-        return Callback(CastLhs::Cast(lhs), CastRhs::Cast(rhs));
-    }
-    static ResultType TrampolineR(BaseRhs& rhs, BaseLhs& lhs) {
-        return Trampoline(lhs, rhs);
-    }
+  static ResultType Trampoline(BaseLhs& lhs, BaseRhs& rhs) {
+    return Callback(CastLhs::Cast(lhs), CastRhs::Cast(rhs));
+  }
+  static ResultType TrampolineR(BaseRhs& rhs, BaseLhs& lhs) {
+    return Trampoline(lhs, rhs);
+  }
 };
-}  // namespace Private
+} // namespace Private
 
 ////////////////////////////////////////////////////////////////////////////////
 // class template FnDispatcher
@@ -222,51 +217,50 @@ template <class BaseLhs, class BaseRhs = BaseLhs, typename ResultType = void,
           template <class, class, class, class> class DispatcherBackend =
               BasicDispatcher>
 class FnDispatcher {
-    DispatcherBackend<BaseLhs, BaseRhs, ResultType,
-                      ResultType (*)(BaseLhs&, BaseRhs&)>
-        backEnd_;
+  DispatcherBackend<BaseLhs, BaseRhs, ResultType,
+                    ResultType (*)(BaseLhs&, BaseRhs&)>
+      backEnd_;
 
-   public:
-    template <class SomeLhs, class SomeRhs>
-    void Add(ResultType (*pFun)(BaseLhs&, BaseRhs&)) {
-        return backEnd_.template Add<SomeLhs, SomeRhs>(pFun);
+public:
+  template <class SomeLhs, class SomeRhs>
+  void Add(ResultType (*pFun)(BaseLhs&, BaseRhs&)) {
+    return backEnd_.template Add<SomeLhs, SomeRhs>(pFun);
+  }
+
+  template <class SomeLhs, class SomeRhs,
+            ResultType (*callback)(SomeLhs&, SomeRhs&)>
+  void Add() {
+    typedef Private::FnDispatcherHelper<
+        BaseLhs, BaseRhs, SomeLhs, SomeRhs, ResultType,
+        CastingPolicy<SomeLhs, BaseLhs>, CastingPolicy<SomeRhs, BaseRhs>,
+        callback>
+        Local;
+
+    Add<SomeLhs, SomeRhs>(&Local::Trampoline);
+  }
+
+  template <class SomeLhs, class SomeRhs,
+            ResultType (*callback)(SomeLhs&, SomeRhs&),
+            bool symmetric>
+  void Add(bool = true) // [gcc] dummy bool
+  {
+    typedef Private::FnDispatcherHelper<
+        BaseLhs, BaseRhs, SomeLhs, SomeRhs, ResultType,
+        CastingPolicy<SomeLhs, BaseLhs>, CastingPolicy<SomeRhs, BaseRhs>,
+        callback>
+        Local;
+
+    Add<SomeLhs, SomeRhs>(&Local::Trampoline);
+    if (symmetric) {
+      Add<SomeRhs, SomeLhs>(&Local::TrampolineR);
     }
+  }
 
-    template <class SomeLhs, class SomeRhs,
-              ResultType (*callback)(SomeLhs&, SomeRhs&)>
-    void Add() {
-        typedef Private::FnDispatcherHelper<
-            BaseLhs, BaseRhs, SomeLhs, SomeRhs, ResultType,
-            CastingPolicy<SomeLhs, BaseLhs>, CastingPolicy<SomeRhs, BaseRhs>,
-            callback>
-            Local;
+  template <class SomeLhs, class SomeRhs> void Remove() {
+    backEnd_.template Remove<SomeLhs, SomeRhs>();
+  }
 
-        Add<SomeLhs, SomeRhs>(&Local::Trampoline);
-    }
-
-    template <class SomeLhs, class SomeRhs,
-              ResultType (*callback)(SomeLhs&, SomeRhs&),
-              bool symmetric>
-    void Add(bool = true)  // [gcc] dummy bool
-    {
-        typedef Private::FnDispatcherHelper<
-            BaseLhs, BaseRhs, SomeLhs, SomeRhs, ResultType,
-            CastingPolicy<SomeLhs, BaseLhs>, CastingPolicy<SomeRhs, BaseRhs>,
-            callback>
-            Local;
-
-        Add<SomeLhs, SomeRhs>(&Local::Trampoline);
-        if (symmetric) {
-            Add<SomeRhs, SomeLhs>(&Local::TrampolineR);
-        }
-    }
-
-    template <class SomeLhs, class SomeRhs>
-    void Remove() {
-        backEnd_.template Remove<SomeLhs, SomeRhs>();
-    }
-
-    ResultType Go(BaseLhs& lhs, BaseRhs& rhs) { return backEnd_.Go(lhs, rhs); }
+  ResultType Go(BaseLhs& lhs, BaseRhs& rhs) { return backEnd_.Go(lhs, rhs); }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -279,22 +273,22 @@ template <class BaseLhs, class BaseRhs, class SomeLhs, class SomeRhs,
           typename ResultType, class CastLhs, class CastRhs, class Fun,
           bool SwapArgs>
 class FunctorDispatcherHelper {
-    Fun fun_;
-    ResultType Fire(BaseLhs& lhs, BaseRhs& rhs, Int2Type<false>) {
-        return fun_(CastLhs::Cast(lhs), CastRhs::Cast(rhs));
-    }
-    ResultType Fire(BaseLhs& rhs, BaseRhs& lhs, Int2Type<true>) {
-        return fun_(CastLhs::Cast(lhs), CastRhs::Cast(rhs));
-    }
+  Fun fun_;
+  ResultType Fire(BaseLhs& lhs, BaseRhs& rhs, Int2Type<false>) {
+    return fun_(CastLhs::Cast(lhs), CastRhs::Cast(rhs));
+  }
+  ResultType Fire(BaseLhs& rhs, BaseRhs& lhs, Int2Type<true>) {
+    return fun_(CastLhs::Cast(lhs), CastRhs::Cast(rhs));
+  }
 
-   public:
-    FunctorDispatcherHelper(const Fun& fun) : fun_(fun) {}
+public:
+  FunctorDispatcherHelper(const Fun& fun) : fun_(fun) {}
 
-    ResultType operator()(BaseLhs& lhs, BaseRhs& rhs) {
-        return Fire(lhs, rhs, Int2Type<SwapArgs>());
-    }
+  ResultType operator()(BaseLhs& lhs, BaseRhs& rhs) {
+    return Fire(lhs, rhs, Int2Type<SwapArgs>());
+  }
 };
-}  // namespace Private
+} // namespace Private
 
 ////////////////////////////////////////////////////////////////////////////////
 // class template FunctorDispatcher
@@ -307,45 +301,43 @@ template <class BaseLhs, class BaseRhs = BaseLhs, typename ResultType = void,
           template <class, class, class, class> class DispatcherBackend =
               BasicDispatcher>
 class FunctorDispatcher {
-    typedef LOKI_TYPELIST_2(BaseLhs&, BaseRhs&) ArgsList;
-    typedef Functor<ResultType, ArgsList, LOKI_DEFAULT_THREADING> FunctorType;
+  typedef LOKI_TYPELIST_2(BaseLhs&, BaseRhs&) ArgsList;
+  typedef Functor<ResultType, ArgsList, LOKI_DEFAULT_THREADING> FunctorType;
 
-    DispatcherBackend<BaseLhs, BaseRhs, ResultType, FunctorType> backEnd_;
+  DispatcherBackend<BaseLhs, BaseRhs, ResultType, FunctorType> backEnd_;
 
-   public:
-    template <class SomeLhs, class SomeRhs, class Fun>
-    void Add(const Fun& fun) {
-        typedef Private::FunctorDispatcherHelper<
-            BaseLhs, BaseRhs, SomeLhs, SomeRhs, ResultType,
-            CastingPolicy<SomeLhs, BaseLhs>, CastingPolicy<SomeRhs, BaseRhs>,
-            Fun, false>
-            Adapter;
+public:
+  template <class SomeLhs, class SomeRhs, class Fun> void Add(const Fun& fun) {
+    typedef Private::FunctorDispatcherHelper<
+        BaseLhs, BaseRhs, SomeLhs, SomeRhs, ResultType,
+        CastingPolicy<SomeLhs, BaseLhs>, CastingPolicy<SomeRhs, BaseRhs>, Fun,
+        false>
+        Adapter;
 
-        backEnd_.template Add<SomeLhs, SomeRhs>(FunctorType(Adapter(fun)));
+    backEnd_.template Add<SomeLhs, SomeRhs>(FunctorType(Adapter(fun)));
+  }
+  template <class SomeLhs, class SomeRhs, bool symmetric, class Fun>
+  void Add(const Fun& fun) {
+    Add<SomeLhs, SomeRhs>(fun);
+
+    if (symmetric) {
+      // Note: symmetry only makes sense where BaseLhs==BaseRhs
+      typedef Private::FunctorDispatcherHelper<
+          BaseLhs, BaseLhs, SomeLhs, SomeRhs, ResultType,
+          CastingPolicy<SomeLhs, BaseLhs>, CastingPolicy<SomeRhs, BaseLhs>, Fun,
+          true>
+          AdapterR;
+
+      backEnd_.template Add<SomeRhs, SomeLhs>(FunctorType(AdapterR(fun)));
     }
-    template <class SomeLhs, class SomeRhs, bool symmetric, class Fun>
-    void Add(const Fun& fun) {
-        Add<SomeLhs, SomeRhs>(fun);
+  }
 
-        if (symmetric) {
-            // Note: symmetry only makes sense where BaseLhs==BaseRhs
-            typedef Private::FunctorDispatcherHelper<
-                BaseLhs, BaseLhs, SomeLhs, SomeRhs, ResultType,
-                CastingPolicy<SomeLhs, BaseLhs>,
-                CastingPolicy<SomeRhs, BaseLhs>, Fun, true>
-                AdapterR;
+  template <class SomeLhs, class SomeRhs> void Remove() {
+    backEnd_.template Remove<SomeLhs, SomeRhs>();
+  }
 
-            backEnd_.template Add<SomeRhs, SomeLhs>(FunctorType(AdapterR(fun)));
-        }
-    }
-
-    template <class SomeLhs, class SomeRhs>
-    void Remove() {
-        backEnd_.template Remove<SomeLhs, SomeRhs>();
-    }
-
-    ResultType Go(BaseLhs& lhs, BaseRhs& rhs) { return backEnd_.Go(lhs, rhs); }
+  ResultType Go(BaseLhs& lhs, BaseRhs& rhs) { return backEnd_.Go(lhs, rhs); }
 };
-}  // namespace Loki
+} // namespace Loki
 
-#endif  // end file guardian
+#endif // end file guardian

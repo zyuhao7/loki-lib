@@ -24,77 +24,67 @@
 //
 ////////////////////////////////////////////////////////////////////////////////
 
-
 // ----------------------------------------------------------------------------
 
 #include <vector>
 
-#if !defined( NULL )
-    #define NULL 0
+#if !defined(NULL)
+#define NULL 0
 #endif
 
 // define nullptr even though new compilers will have this keyword just so we
 // have a consistent and easy way of identifying which uses of 0 mean null.
-#if !defined( nullptr )
-    #define nullptr NULL
+#if !defined(nullptr)
+#define nullptr NULL
 #endif
 
 #include <pthread.h>
 
-#define LOKI_pthread_t \
-             pthread_t
-#define LOKI_pthread_create(handle,attr,func,arg) \
-             pthread_create(handle,attr,func,arg)
-#define LOKI_pthread_join(thread) \
-             pthread_join(thread, NULL)
+#define LOKI_pthread_t pthread_t
+#define LOKI_pthread_create(handle, attr, func, arg)                           \
+  pthread_create(handle, attr, func, arg)
+#define LOKI_pthread_join(thread) pthread_join(thread, NULL)
 
 // ----------------------------------------------------------------------------
 
-class Thread
-{
+class Thread {
 public:
+  typedef void* (*CallFunction)(void*);
 
-    typedef void * ( * CallFunction )( void * );
+  Thread(CallFunction func, void* parm);
 
-    Thread( CallFunction func, void * parm );
+  void AssignTask(CallFunction func, void* parm);
 
-    void AssignTask( CallFunction func, void * parm );
+  int Start(void);
 
-    int Start( void );
-
-    int WaitForThread( void ) const;
+  int WaitForThread(void) const;
 
 private:
+  LOKI_pthread_t pthread_;
 
-    LOKI_pthread_t pthread_;
+  CallFunction func_;
 
-    CallFunction func_;
-
-    void * parm_;
-
+  void* parm_;
 };
 
 // ----------------------------------------------------------------------------
 
-class ThreadPool
-{
+class ThreadPool {
 public:
+  ThreadPool(void);
 
-    ThreadPool( void );
+  ~ThreadPool(void);
 
-    ~ThreadPool( void );
+  void Create(size_t threadCount, Thread::CallFunction function);
 
-    void Create( size_t threadCount, Thread::CallFunction function );
+  void Start(void);
 
-    void Start( void );
-
-    void Join( void ) const;
+  void Join(void) const;
 
 private:
+  typedef ::std::vector<Thread*> Threads;
 
-    typedef ::std::vector< Thread * > Threads;
-
-    Threads m_threads;
+  Threads m_threads;
 };
 
 // ----------------------------------------------------------------------------

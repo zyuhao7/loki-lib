@@ -38,6 +38,6 @@ namespace Loki {
 
 class NullType {};
 
-}  // namespace Loki
+} // namespace Loki
 
-#endif  // end file guardian
+#endif // end file guardian

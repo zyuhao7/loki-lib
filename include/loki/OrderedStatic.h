@@ -43,45 +43,43 @@ namespace Private {
 // necessary because of the creator
 ////////////////////////////////////////////////////////////////////////////////
 class LOKI_EXPORT OrderedStaticCreatorFunc {
-   public:
-    virtual void createObject() = 0;
+public:
+  virtual void createObject() = 0;
 
-   protected:
-    OrderedStaticCreatorFunc();
-    virtual ~OrderedStaticCreatorFunc();
+protected:
+  OrderedStaticCreatorFunc();
+  virtual ~OrderedStaticCreatorFunc();
 
-   private:
-    OrderedStaticCreatorFunc(const OrderedStaticCreatorFunc&);
+private:
+  OrderedStaticCreatorFunc(const OrderedStaticCreatorFunc&);
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 // template base clase for OrderedStatic template,
 // common for all specializations
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-class OrderedStaticBase : public OrderedStaticCreatorFunc {
-   public:
-    T& operator*() { return *val_; }
+template <class T> class OrderedStaticBase : public OrderedStaticCreatorFunc {
+public:
+  T& operator*() { return *val_; }
 
-    T* operator->() { return val_; }
+  T* operator->() { return val_; }
 
-   protected:
-    OrderedStaticBase(unsigned int longevity)
-        : val_(0), longevity_(longevity) {}
+protected:
+  OrderedStaticBase(unsigned int longevity) : val_(0), longevity_(longevity) {}
 
-    virtual ~OrderedStaticBase() {}
+  virtual ~OrderedStaticBase() {}
 
-    void SetLongevity(T* ptr) {
-        val_ = ptr;
-        Loki::SetLongevity(val_, longevity_);
-    }
+  void SetLongevity(T* ptr) {
+    val_ = ptr;
+    Loki::SetLongevity(val_, longevity_);
+  }
 
-   private:
-    OrderedStaticBase();
-    OrderedStaticBase(const OrderedStaticBase&);
-    OrderedStaticBase& operator=(const OrderedStaticBase&);
-    T* val_;
-    unsigned int longevity_;
+private:
+  OrderedStaticBase();
+  OrderedStaticBase(const OrderedStaticBase&);
+  OrderedStaticBase& operator=(const OrderedStaticBase&);
+  T* val_;
+  unsigned int longevity_;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -89,33 +87,33 @@ class OrderedStaticBase : public OrderedStaticCreatorFunc {
 // OrderedStaticManager is then defined as a Singleton
 ////////////////////////////////////////////////////////////////////////////////
 class LOKI_EXPORT OrderedStaticManagerClass {
-   public:
-    OrderedStaticManagerClass();
-    virtual ~OrderedStaticManagerClass();
+public:
+  OrderedStaticManagerClass();
+  virtual ~OrderedStaticManagerClass();
 
-    typedef void (OrderedStaticCreatorFunc::*Creator)();
+  typedef void (OrderedStaticCreatorFunc::*Creator)();
 
-    void createObjects();
-    void registerObject(unsigned int longevity, OrderedStaticCreatorFunc*,
-                        Creator);
+  void createObjects();
+  void registerObject(unsigned int longevity, OrderedStaticCreatorFunc*,
+                      Creator);
 
-   private:
-    OrderedStaticManagerClass(const OrderedStaticManagerClass&);
-    OrderedStaticManagerClass& operator=(const OrderedStaticManagerClass&);
+private:
+  OrderedStaticManagerClass(const OrderedStaticManagerClass&);
+  OrderedStaticManagerClass& operator=(const OrderedStaticManagerClass&);
 
-    struct Data {
-        Data(unsigned int, OrderedStaticCreatorFunc*, Creator);
-        unsigned int longevity;
-        OrderedStaticCreatorFunc* object;
-        Creator creator;
-    };
+  struct Data {
+    Data(unsigned int, OrderedStaticCreatorFunc*, Creator);
+    unsigned int longevity;
+    OrderedStaticCreatorFunc* object;
+    Creator creator;
+  };
 
-    std::vector<Data> staticObjects_;
-    unsigned int max_longevity_;
-    unsigned int min_longevity_;
+  std::vector<Data> staticObjects_;
+  unsigned int max_longevity_;
+  unsigned int min_longevity_;
 };
 
-}  // namespace Private
+} // namespace Private
 
 ////////////////////////////////////////////////////////////////////////////////
 // OrderedStaticManager is only a Singleton typedef
@@ -143,60 +141,60 @@ class OrderedStatic;
 template <unsigned int L, class T>
 class OrderedStatic<L, T, Loki::NullType>
     : public Private::OrderedStaticBase<T> {
-   public:
-    OrderedStatic() : Private::OrderedStaticBase<T>(L) {
-        OrderedStaticManager::Instance().registerObject(
-            L, this, &Private::OrderedStaticCreatorFunc::createObject);
-    }
+public:
+  OrderedStatic() : Private::OrderedStaticBase<T>(L) {
+    OrderedStaticManager::Instance().registerObject(
+        L, this, &Private::OrderedStaticCreatorFunc::createObject);
+  }
 
-    void createObject() { Private::OrderedStaticBase<T>::SetLongevity(new T); }
+  void createObject() { Private::OrderedStaticBase<T>::SetLongevity(new T); }
 
-   private:
-    OrderedStatic(const OrderedStatic&);
-    OrderedStatic& operator=(const OrderedStatic&);
+private:
+  OrderedStatic(const OrderedStatic&);
+  OrderedStatic& operator=(const OrderedStatic&);
 };
 
 template <unsigned int L, class T, typename P1>
-class OrderedStatic<L, T, Loki::Seq<P1> >
+class OrderedStatic<L, T, Loki::Seq<P1>>
     : public Private::OrderedStaticBase<T> {
-   public:
-    OrderedStatic(P1 p) : Private::OrderedStaticBase<T>(L), para_(p) {
-        OrderedStaticManager::Instance().registerObject(
-            L, this, &Private::OrderedStaticCreatorFunc::createObject);
-    }
+public:
+  OrderedStatic(P1 p) : Private::OrderedStaticBase<T>(L), para_(p) {
+    OrderedStaticManager::Instance().registerObject(
+        L, this, &Private::OrderedStaticCreatorFunc::createObject);
+  }
 
-    void createObject() {
-        Private::OrderedStaticBase<T>::SetLongevity(new T(para_));
-    }
+  void createObject() {
+    Private::OrderedStaticBase<T>::SetLongevity(new T(para_));
+  }
 
-   private:
-    OrderedStatic();
-    OrderedStatic(const OrderedStatic&);
-    OrderedStatic& operator=(const OrderedStatic&);
-    P1 para_;
+private:
+  OrderedStatic();
+  OrderedStatic(const OrderedStatic&);
+  OrderedStatic& operator=(const OrderedStatic&);
+  P1 para_;
 };
 
 template <unsigned int L, class T, typename P1>
 class OrderedStatic<L, T, P1 (*)()> : public Private::OrderedStaticBase<T> {
-   public:
-    typedef P1 (*Func)();
+public:
+  typedef P1 (*Func)();
 
-    OrderedStatic(Func p) : Private::OrderedStaticBase<T>(L), para_(p) {
-        OrderedStaticManager::Instance().registerObject(
-            L, this, &Private::OrderedStaticCreatorFunc::createObject);
-    }
+  OrderedStatic(Func p) : Private::OrderedStaticBase<T>(L), para_(p) {
+    OrderedStaticManager::Instance().registerObject(
+        L, this, &Private::OrderedStaticCreatorFunc::createObject);
+  }
 
-    void createObject() {
-        Private::OrderedStaticBase<T>::SetLongevity(new T(para_()));
-    }
+  void createObject() {
+    Private::OrderedStaticBase<T>::SetLongevity(new T(para_()));
+  }
 
-   private:
-    OrderedStatic();
-    OrderedStatic(const OrderedStatic&);
-    OrderedStatic& operator=(const OrderedStatic&);
-    Func para_;
+private:
+  OrderedStatic();
+  OrderedStatic(const OrderedStatic&);
+  OrderedStatic& operator=(const OrderedStatic&);
+  Func para_;
 };
 
-}  // namespace Loki
+} // namespace Loki
 
-#endif  // end file guardian
+#endif // end file guardian

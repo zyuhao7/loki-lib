@@ -26,4 +26,4 @@
 #include "vectorstringstorage.h"
 // #include "utf16encoding.h"
 
-#endif  // FLEX_STRING_INC_
+#endif // FLEX_STRING_INC_

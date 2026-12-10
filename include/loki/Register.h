@@ -44,32 +44,26 @@ namespace Loki {
 ///  \ingroup RegisterGroup
 ///  Must be specialized be the user
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-bool RegisterFunction();
+template <class T> bool RegisterFunction();
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \ingroup RegisterGroup
 ///  Must be specialized be the user
 ////////////////////////////////////////////////////////////////////////////////
-template <class T>
-bool UnRegisterFunction();
+template <class T> bool UnRegisterFunction();
 
 namespace Private {
 struct RegisterOnCreate {
-    template <int Index, typename T>
-    void operator()() {
-        RegisterFunction<T>();
-    }
+  template <int Index, typename T> void operator()() { RegisterFunction<T>(); }
 };
 
 struct UnRegisterOnDelete {
-    template <int Index, typename T>
-    void operator()() {
-        UnRegisterFunction<T>();
-    }
+  template <int Index, typename T> void operator()() {
+    UnRegisterFunction<T>();
+  }
 };
 
-}  // namespace Private
+} // namespace Private
 
 ////////////////////////////////////////////////////////////////////////////////
 ///  \class RegisterOnCreateSet
@@ -81,12 +75,11 @@ struct UnRegisterOnDelete {
 ///  see test/Register
 ////////////////////////////////////////////////////////////////////////////////
 
-template <typename ElementList>
-struct RegisterOnCreateSet {
-    RegisterOnCreateSet() {
-        Private::RegisterOnCreate d;
-        ForEachType<ElementList, Private::RegisterOnCreate> dummy(d);
-    }
+template <typename ElementList> struct RegisterOnCreateSet {
+  RegisterOnCreateSet() {
+    Private::RegisterOnCreate d;
+    ForEachType<ElementList, Private::RegisterOnCreate> dummy(d);
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -98,12 +91,11 @@ struct RegisterOnCreateSet {
 ///  \par Usage
 ///  see test/Register
 ////////////////////////////////////////////////////////////////////////////////
-template <typename ElementList>
-struct UnRegisterOnDeleteSet {
-    ~UnRegisterOnDeleteSet() {
-        Private::UnRegisterOnDelete d;
-        ForEachType<ElementList, Private::UnRegisterOnDelete> dummy(d);
-    }
+template <typename ElementList> struct UnRegisterOnDeleteSet {
+  ~UnRegisterOnDeleteSet() {
+    Private::UnRegisterOnDelete d;
+    ForEachType<ElementList, Private::UnRegisterOnDelete> dummy(d);
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -121,16 +113,16 @@ struct UnRegisterOnDeleteSet {
 
 #define LOKI_CHECK_CLASS_IN_LIST(CLASS, LIST)                                  \
                                                                                \
-    struct LOKI_CONCAT(check_, CLASS, _isInList_, LIST) {                      \
-        typedef int LOKI_CONCAT(ERROR_class_, CLASS, _isNotInList_, LIST);     \
-    };                                                                         \
-    typedef Loki::Select<Loki::TL::IndexOf<LIST, CLASS>::value == -1, CLASS,   \
-                         LOKI_CONCAT(check_, CLASS, _isInList_, LIST)>::Result \
-        LOKI_CONCAT(CLASS, isInList, LIST, result);                            \
-    typedef LOKI_CONCAT(CLASS, isInList, LIST, result)::LOKI_CONCAT(           \
-        ERROR_class_, CLASS, _isNotInList_, LIST)                              \
-        LOKI_CONCAT(ERROR_class_, CLASS, _isNotInList__, LIST);
+  struct LOKI_CONCAT(check_, CLASS, _isInList_, LIST) {                        \
+    typedef int LOKI_CONCAT(ERROR_class_, CLASS, _isNotInList_, LIST);         \
+  };                                                                           \
+  typedef Loki::Select<Loki::TL::IndexOf<LIST, CLASS>::value == -1, CLASS,     \
+                       LOKI_CONCAT(check_, CLASS, _isInList_, LIST)>::Result   \
+      LOKI_CONCAT(CLASS, isInList, LIST, result);                              \
+  typedef LOKI_CONCAT(CLASS, isInList, LIST, result)::LOKI_CONCAT(             \
+      ERROR_class_, CLASS, _isNotInList_, LIST)                                \
+      LOKI_CONCAT(ERROR_class_, CLASS, _isNotInList__, LIST);
 
-}  // namespace Loki
+} // namespace Loki
 
-#endif  // end file guardian
+#endif // end file guardian
